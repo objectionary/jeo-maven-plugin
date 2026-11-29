@@ -16,6 +16,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Handle;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -40,7 +41,6 @@ import org.objectweb.asm.tree.VarInsnNode;
  *
  * @since 0.6
  */
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.AvoidDuplicateLiterals"})
 final class AsmInstructionTest {
 
     @Test
@@ -159,12 +159,10 @@ final class AsmInstructionTest {
 
     @Test
     void convertsTableSwitchInstruction() {
-        final LabelNode dflt = new LabelNode();
-        final LabelNode first = new LabelNode();
         MatcherAssert.assertThat(
             "We expect that a table switch instruction is converted with min, max and label identifiers",
             new AsmInstruction(
-                new TableSwitchInsnNode(0, 1, dflt, first)
+                new TableSwitchInsnNode(0, 1, new LabelNode(), new LabelNode())
             ).bytecode(),
             Matchers.equalTo(
                 new BytecodeInstruction(
@@ -180,13 +178,14 @@ final class AsmInstructionTest {
 
     @Test
     void convertsLookupSwitchInstruction() {
-        final LabelNode dflt = new LabelNode();
-        final LabelNode first = new LabelNode();
-        final LabelNode second = new LabelNode();
         MatcherAssert.assertThat(
             "We expect that a lookup switch instruction is converted with the default label, keys and labels",
             new AsmInstruction(
-                new LookupSwitchInsnNode(dflt, new int[] {1, 2}, new LabelNode[] {first, second})
+                new LookupSwitchInsnNode(
+                    new LabelNode(),
+                    new int[] {1, 2},
+                    new LabelNode[] {new LabelNode(), new LabelNode()}
+                )
             ).bytecode(),
             Matchers.equalTo(
                 new BytecodeInstruction(
@@ -212,14 +211,13 @@ final class AsmInstructionTest {
 
     @Test
     void convertsFrame() {
-        final LabelNode local = new LabelNode();
         MatcherAssert.assertThat(
             "We expect that a frame is converted with its locals and stack, where label nodes are replaced by identifiers",
             new AsmInstruction(
                 new FrameNode(
                     Opcodes.F_NEW,
                     2,
-                    new Object[] {Opcodes.INTEGER, local},
+                    new Object[] {Opcodes.INTEGER, new LabelNode()},
                     1,
                     new Object[] {Opcodes.INTEGER}
                 )
@@ -263,7 +261,7 @@ final class AsmInstructionTest {
             }
 
             @Override
-            public void accept(final org.objectweb.asm.MethodVisitor visitor) {
+            public void accept(final MethodVisitor visitor) {
                 throw new UnsupportedOperationException("Visiting is not supported");
             }
         };
