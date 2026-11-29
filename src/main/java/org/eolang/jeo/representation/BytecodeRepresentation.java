@@ -5,8 +5,8 @@
 package org.eolang.jeo.representation;
 
 import com.jcabi.xml.XML;
+import com.jcabi.xml.XMLDocument;
 import java.nio.file.Path;
-import java.util.Arrays;
 import org.cactoos.Input;
 import org.cactoos.bytes.BytesOf;
 import org.cactoos.io.InputOf;
@@ -19,7 +19,7 @@ import org.eolang.jeo.representation.bytecode.Bytecode;
 import org.eolang.jeo.representation.directives.Format;
 import org.objectweb.asm.ClassReader;
 import org.xembly.Directive;
-import org.xembly.ImpossibleModificationException;
+import org.xembly.Xembler;
 
 /**
  * Intermediate representation of class files from bytecode.
@@ -153,21 +153,12 @@ public final class BytecodeRepresentation {
             .bytecode(DisassembleMode.fromString(fmt.mode()).asmOptions())
             .directives(fmt);
         try {
-            return new MeasuredEo(directives).asXml();
+            return new XMLDocument(new Xembler(directives).xmlQuietly());
         } catch (final IllegalStateException exception) {
             throw new IllegalStateException(
                 String.format(
                     "Something went wrong during transformation %s into XML by using directives %n%s%n",
                     this.name(),
-                    directives
-                ),
-                exception
-            );
-        } catch (final ImpossibleModificationException exception) {
-            throw new IllegalStateException(
-                String.format(
-                    "Can't build XML from %s by using directives %s",
-                    Arrays.toString(this.input.value()),
                     directives
                 ),
                 exception

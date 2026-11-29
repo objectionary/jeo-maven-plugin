@@ -68,7 +68,6 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.source>8</maven.compiler.source>
     <maven.compiler.target>8</maven.compiler.target>
-    <stack-size>256M</stack-size>
     <verify.xmir.in.integration.tests>false</verify.xmir.in.integration.tests>
     <skipITs/>
   </properties>
@@ -100,7 +99,7 @@
     <dependency>
       <groupId>com.jcabi.incubator</groupId>
       <artifactId>xembly</artifactId>
-      <version>0.32.2</version>
+      <version>0.32.3</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
@@ -162,7 +161,7 @@
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-model</artifactId>
-      <version>3.10.1</version>
+      <version>3.10.2</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -266,7 +265,7 @@
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
-      <version>5.24.0</version>
+      <version>5.25.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -284,7 +283,7 @@
     <dependency>
       <groupId>com.yegor256</groupId>
       <artifactId>together</artifactId>
-      <version>0.2.0</version>
+      <version>0.2.1</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -293,7 +292,7 @@
       <dependency>
         <groupId>org.junit</groupId>
         <artifactId>junit-bom</artifactId>
-        <version>5.14.4</version>
+        <version>5.14.5</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -346,7 +345,7 @@
             <dependency>
               <groupId>org.apache.groovy</groupId>
               <artifactId>groovy</artifactId>
-              <version>4.0.31</version>
+              <version>4.0.33</version>
             </dependency>
           </dependencies>
         </plugin>
@@ -378,7 +377,7 @@
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>versions-maven-plugin</artifactId>
-          <version>2.25.2</version>
+          <version>2.25.3</version>
         </plugin>
         <plugin>
           <groupId>org.jacoco</groupId>
@@ -590,7 +589,7 @@
           <plugin>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>versions-maven-plugin</artifactId>
-            <version>2.25.2</version>
+            <version>2.25.3</version>
           </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
