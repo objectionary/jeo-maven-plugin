@@ -33,6 +33,13 @@ import org.xembly.Directives;
  * - Default value (for annotation methods)
  * - And other attributes
  *
+ * <p>All the method containers (exceptions, maxs, params, annotations, body,
+ * trycatchblocks, attributes) are always emitted, even when the method does
+ * not have anything to put inside them. A consumer can rely on the presence
+ * of every container: an empty container is represented as an empty sequence,
+ * for example {@code jeo.seq.of0}, not by the absence of the container itself.
+ * See <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1618">#1618</a>.</p>
+ *
  * @since 0.1
  */
 public final class DirectivesMethod implements Iterable<Directive> {
