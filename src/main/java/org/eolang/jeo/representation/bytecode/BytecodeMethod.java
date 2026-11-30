@@ -42,6 +42,11 @@ public final class BytecodeMethod {
     private final BytecodeAnnotations annotations;
 
     /**
+     * Method type annotations.
+     */
+    private final BytecodeTypeAnnotations types;
+
+    /**
      * Method properties.
      */
     private final BytecodeMethodProperties properties;
@@ -183,9 +188,44 @@ public final class BytecodeMethod {
         final BytecodeMaxs maxs,
         final BytecodeAttributes attributes
     ) {
+        this(
+            tryblocks,
+            instructions,
+            annotations,
+            new BytecodeTypeAnnotations(),
+            properties,
+            defvalues,
+            maxs,
+            attributes
+        );
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param tryblocks Try-catch blocks
+     * @param instructions Method instructions
+     * @param annotations Method annotations
+     * @param types Method type annotations
+     * @param properties Method properties
+     * @param defvalues Default values
+     * @param maxs Max stack and locals
+     * @param attributes Method attributes
+     */
+    public BytecodeMethod(
+        final List<BytecodeEntry> tryblocks,
+        final List<BytecodeEntry> instructions,
+        final BytecodeAnnotations annotations,
+        final BytecodeTypeAnnotations types,
+        final BytecodeMethodProperties properties,
+        final List<BytecodeDefaultValue> defvalues,
+        final BytecodeMaxs maxs,
+        final BytecodeAttributes attributes
+    ) {
         this.tryblocks = tryblocks;
         this.entries = instructions;
         this.annotations = annotations;
+        this.types = types;
         this.properties = properties;
         this.defvalues = defvalues;
         this.maxs = maxs;
@@ -202,6 +242,7 @@ public final class BytecodeMethod {
             this.tryblocks,
             this.entries,
             this.annotations,
+            this.types,
             this.properties,
             this.defvalues,
             new BytecodeMaxs(),
@@ -314,6 +355,7 @@ public final class BytecodeMethod {
             this.tryblocks.stream().map(e -> e.directives(tcounter.getAndIncrement(), format))
                 .collect(Collectors.toList()),
             this.annotations.directives(format),
+            this.types.directives(format),
             this.defvalues.stream()
                 .map(v -> v.directives(format))
                 .collect(Collectors.toList()),
@@ -331,6 +373,7 @@ public final class BytecodeMethod {
             result = Objects.equals(this.tryblocks, method.tryblocks)
                 && Objects.equals(this.entries, method.entries)
                 && Objects.equals(this.annotations, method.annotations)
+                && Objects.equals(this.types, method.types)
                 && Objects.equals(this.properties, method.properties)
                 && Objects.equals(this.defvalues, method.defvalues)
                 && Objects.equals(this.maxs, method.maxs)
@@ -344,7 +387,7 @@ public final class BytecodeMethod {
     @Override
     public int hashCode() {
         return Objects.hash(
-            this.tryblocks, this.entries, this.annotations, this.properties,
+            this.tryblocks, this.entries, this.annotations, this.types, this.properties,
             this.defvalues, this.maxs, this.attributes
         );
     }
@@ -352,8 +395,8 @@ public final class BytecodeMethod {
     @Override
     public String toString() {
         return String.format(
-            "BytecodeMethod(tryblocks=%s, entries=%s, annotations=%s, properties=%s, defvalues=%s, maxs=%s, attributes=%s)",
-            this.tryblocks, this.entries, this.annotations, this.properties,
+            "BytecodeMethod(tryblocks=%s, entries=%s, annotations=%s, types=%s, properties=%s, defvalues=%s, maxs=%s, attributes=%s)",
+            this.tryblocks, this.entries, this.annotations, this.types, this.properties,
             this.defvalues, this.maxs, this.attributes
         );
     }
@@ -392,6 +435,7 @@ public final class BytecodeMethod {
                 this.maxs.compute()
             );
             this.annotations.write(mvisitor);
+            this.types.write(mvisitor);
             this.defvalues.forEach(defvalue -> defvalue.writeTo(mvisitor));
             final AsmLabels all = new AsmLabels();
             if (!this.properties.isAbstract()) {
