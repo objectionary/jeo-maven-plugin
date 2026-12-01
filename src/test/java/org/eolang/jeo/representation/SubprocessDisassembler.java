@@ -12,7 +12,7 @@ import org.eolang.jeo.representation.bytecode.Bytecode;
  * Disassembles a single class file in a separate JVM process.
  *
  * <p>This is a helper entry point for
- * {@link HeapBoundDisassemblyTest}, which spawns a child JVM with a
+ * {@link BytecodeRepresentationTest}, which spawns a child JVM with a
  * constrained heap to prove that disassembly of a large class fits into
  * modest memory, see
  * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1875">#1875</a>.</p>

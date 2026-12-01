@@ -5,9 +5,15 @@
 package org.eolang.jeo.representation;
 
 import com.jcabi.matchers.XhtmlMatchers;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import org.cactoos.bytes.BytesOf;
 import org.cactoos.io.ResourceOf;
 import org.eolang.jeo.VerifiedBytecode;
@@ -583,6 +589,37 @@ final class BytecodeRepresentationTest {
         );
     }
 
+    @Test
+    void disassemblesLargeClassUnderConstrainedHeap() throws Exception {
+        final Path clazz = Files.createTempFile("HeapBoundDisassembly", ".class");
+        try {
+            Files.write(clazz, BytecodeRepresentationTest.syntheticClass());
+            final Process process = new ProcessBuilder(
+                BytecodeRepresentationTest.javaExecutable(),
+                "-Xmx384m",
+                "-Xms32m",
+                "-cp",
+                System.getProperty("java.class.path"),
+                "org.eolang.jeo.representation.SubprocessDisassembler",
+                clazz.toString()
+            ).redirectErrorStream(true).start();
+            final String output;
+            try (InputStream stream = process.getInputStream()) {
+                output = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            MatcherAssert.assertThat(
+                String.format(
+                    "Disassembly did not finish within 120 seconds under 384 MB heap. Output:%n%s",
+                    output
+                ),
+                process.waitFor(120L, TimeUnit.SECONDS) && process.exitValue() == 0,
+                Matchers.equalTo(true)
+            );
+        } finally {
+            Files.deleteIfExists(clazz);
+        }
+    }
+
     private static int bodyTypeAnnotations(final Bytecode bytecode) {
         final ClassNode parsed = new ClassNode();
         new ClassReader(bytecode.bytes()).accept(parsed, 0);
@@ -610,5 +647,43 @@ final class BytecodeRepresentationTest {
             result = list.size();
         }
         return result;
+    }
+
+    private static byte[] syntheticClass() {
+        final int methods = 10;
+        final int instructions = 20_000;
+        final ClassWriter writer = new ClassWriter(0);
+        writer.visit(
+            Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/HeapBound",
+            null, "java/lang/Object", null
+        );
+        for (int method = 0; method < methods; ++method) {
+            final MethodVisitor visitor = writer.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                String.format("large%03d", method),
+                "()V",
+                null,
+                null
+            );
+            visitor.visitCode();
+            for (int index = 0; index < instructions; ++index) {
+                visitor.visitInsn(Opcodes.NOP);
+            }
+            visitor.visitInsn(Opcodes.RETURN);
+            visitor.visitMaxs(0, 1);
+            visitor.visitEnd();
+        }
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static String javaExecutable() {
+        final String name;
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+            name = "java.exe";
+        } else {
+            name = "java";
+        }
+        return Paths.get(System.getProperty("java.home"), "bin", name).toString();
     }
 }

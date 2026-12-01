@@ -88,7 +88,8 @@ final class XmirFilesTest {
     void failsIfFolderDoesNotExist(@TempDir final Path temp) {
         Assertions.assertThrows(
             IllegalStateException.class,
-            () -> new XmirFiles(temp.resolve("missing")).all()
+            () -> new XmirFiles(temp.resolve("missing")).all(),
+            "XmirFiles did not fail on a missing folder"
         );
     }
 
