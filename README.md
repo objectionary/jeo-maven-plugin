@@ -2,6 +2,7 @@
 
 [![logo](https://www.objectionary.com/cactus-100.svg)](https://www.objectionary.com)
 
+[![mvn](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml/badge.svg)](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/org.eolang/jeo-maven-plugin.svg)](https://maven-badges.herokuapp.com/maven-central/org.eolang/jeo-maven-plugin)
 [![Javadoc](https://www.javadoc.io/badge/org.eolang/jeo-maven-plugin.svg)](https://www.javadoc.io/doc/org.eolang/jeo-maven-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.txt)
