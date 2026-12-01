@@ -147,6 +147,7 @@ public final class Format {
 
     /**
      * Configured ISO-8601 timestamp, or the empty string for wall-clock time.
+     *
      * @return Timestamp option
      */
     public String timestamp() {

@@ -208,6 +208,7 @@ public final class DisassembleMojo extends AbstractMojo {
 
     /**
      * Optional fixed ISO-8601 instant for the generated XMIR documents.
+     *
      * @since 0.15.0
      */
     @Parameter(property = "jeo.disassemble.timestamp")
