@@ -54,6 +54,11 @@ public final class Format {
     public static final String MODE = "mode";
 
     /**
+     * Fixed timestamp for reproducible XMIR output.
+     */
+    public static final String TIMESTAMP = "timestamp";
+
+    /**
      * All properties of the format.
      */
     private final Map<String, Object> properties;
@@ -138,6 +143,14 @@ public final class Format {
      */
     public String mode() {
         return this.string(Format.MODE);
+    }
+
+    /**
+     * Configured ISO-8601 timestamp, or the empty string for wall-clock time.
+     * @return Timestamp option
+     */
+    public String timestamp() {
+        return this.string(Format.TIMESTAMP);
     }
 
     @Override

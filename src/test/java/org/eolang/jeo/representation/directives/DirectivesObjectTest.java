@@ -102,6 +102,23 @@ final class DirectivesObjectTest {
     }
 
     @Test
+    void recordsConfiguredInstant() throws ImpossibleModificationException {
+        final String time = "2026-01-01T01:30:15.123Z";
+        final ClassName clazz = new ClassName("Sample");
+        MatcherAssert.assertThat(
+            "XMIR must record the chosen build instant",
+            new Xembler(
+                new DirectivesObject(
+                    new Format(Format.TIMESTAMP, time),
+                    new DirectivesClass(clazz),
+                    new DirectivesMetas(clazz)
+                )
+            ).xml(),
+            XhtmlMatchers.hasXPath(String.format("/object[@time='%s']", time))
+        );
+    }
+
+    @Test
     void omitsMilliseconds() throws ImpossibleModificationException {
         final ClassName clazz = new ClassName("Some");
         MatcherAssert.assertThat(
