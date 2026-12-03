@@ -6,6 +6,7 @@ package org.eolang.jeo.representation.directives;
 
 import com.jcabi.matchers.XhtmlMatchers;
 import com.jcabi.xml.XMLDocument;
+import java.time.Instant;
 import org.eolang.jeo.representation.ClassName;
 import org.eolang.jeo.representation.bytecode.BytecodeClass;
 import org.eolang.jeo.representation.bytecode.BytecodeObject;
@@ -102,19 +103,38 @@ final class DirectivesObjectTest {
     }
 
     @Test
+    void recordsCurrentUtcInstantByDefault() throws ImpossibleModificationException {
+        final ClassName clazz = new ClassName("Sample");
+        final Instant before = Instant.now();
+        final String time = new XMLDocument(
+            new Xembler(
+                new DirectivesObject(new DirectivesClass(clazz), new DirectivesMetas(clazz))
+            ).xml()
+        ).xpath("/object/@time").get(0);
+        final Instant after = Instant.now();
+        final Instant recorded = Instant.parse(time);
+        MatcherAssert.assertThat(
+            String.format(
+                "Default timestamp %s must be UTC and between %s and %s", time, before, after
+            ),
+            time.endsWith("Z") && !recorded.isBefore(before) && !recorded.isAfter(after),
+            Matchers.is(true)
+        );
+    }
+
+    @Test
     void recordsConfiguredInstant() throws ImpossibleModificationException {
-        final String time = "2026-01-01T01:30:15.123Z";
         final ClassName clazz = new ClassName("Sample");
         MatcherAssert.assertThat(
             "XMIR must record the chosen build instant",
             new Xembler(
                 new DirectivesObject(
-                    new Format(Format.TIMESTAMP, time),
+                    new Format(Format.TIMESTAMP, "2026-01-01T03:30:15.123+02:00"),
                     new DirectivesClass(clazz),
                     new DirectivesMetas(clazz)
                 )
             ).xml(),
-            XhtmlMatchers.hasXPath(String.format("/object[@time='%s']", time))
+            XhtmlMatchers.hasXPath("/object[@time='2026-01-01T01:30:15.123Z']")
         );
     }
 

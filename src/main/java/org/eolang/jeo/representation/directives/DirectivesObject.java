@@ -63,12 +63,9 @@ public final class DirectivesObject implements Iterable<Directive> {
 
     @Override
     public Iterator<Directive> iterator() {
-        final String time = this.format.timestamp();
-        final Instant instant;
+        String time = this.format.timestamp();
         if (time.isEmpty()) {
-            instant = Instant.now();
-        } else {
-            instant = Instant.parse(time);
+            time = Instant.now().toString();
         }
         final Directives directives = new Directives()
             .add("object")
@@ -76,7 +73,7 @@ public final class DirectivesObject implements Iterable<Directive> {
             .attr("version", Manifests.read("JEO-Version"))
             .attr("revision", Manifests.read("JEO-Revision"))
             .attr("dob", Manifests.read("JEO-Dob"))
-            .attr("time", instant.toString())
+            .attr("time", time)
             .attr("author", "jeo-maven-plugin")
             .attr("xsi:noNamespaceSchemaLocation", "https://www.eolang.org/xsd/XMIR-0.58.6.xsd");
         final String listing = this.format.listing();

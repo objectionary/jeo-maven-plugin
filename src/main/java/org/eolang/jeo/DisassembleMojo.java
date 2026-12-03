@@ -7,6 +7,7 @@ package org.eolang.jeo;
 import com.jcabi.log.Logger;
 import java.io.File;
 import java.nio.file.Path;
+import java.time.format.DateTimeParseException;
 import java.util.Objects;
 import java.util.Set;
 import org.apache.maven.artifact.DependencyResolutionRequiredException;
@@ -253,12 +254,31 @@ public final class DisassembleMojo extends AbstractMojo {
         }
         this.checkedThreads();
         final String kind = this.checkedMode();
+        final boolean listings = !this.omitListings;
+        final boolean comments = !this.omitComments;
+        final Format format;
+        try {
+            format = new Format(
+                Format.MODIFIERS, this.modifiers,
+                Format.COMMENTS, comments,
+                Format.WITH_LISTING, listings,
+                Format.PRETTY, this.prettyXmir,
+                Format.MODE, kind,
+                Format.TIMESTAMP, Objects.toString(this.timestamp, "")
+            );
+        } catch (final DateTimeParseException exception) {
+            throw new MojoExecutionException(
+                String.format(
+                    "Invalid jeo.disassemble.timestamp '%s', expected an ISO-8601 instant",
+                    this.timestamp
+                ),
+                exception
+            );
+        }
         final Path src = new MavenPath(this.sourcesDir).resolve();
         final Path out = new MavenPath(this.outputDir).resolve();
         try {
             new PluginStartup(this.project, src).init();
-            final boolean listings = !this.omitListings;
-            final boolean comments = !this.omitComments;
             Logger.info(
                 this,
                 "Disassembling is started with mode '%s' (with listings = '%b', comments = '%b', modifiers = '%b', pretty = '%b')",
@@ -274,14 +294,7 @@ public final class DisassembleMojo extends AbstractMojo {
                     new GlobFilter(this.includes, this.excludes)
                 ),
                 out,
-                new Format(
-                    Format.MODIFIERS, this.modifiers,
-                    Format.COMMENTS, comments,
-                    Format.WITH_LISTING, listings,
-                    Format.PRETTY, this.prettyXmir,
-                    Format.MODE, kind,
-                    Format.TIMESTAMP, Objects.toString(this.timestamp, "")
-                ),
+                format,
                 this.debug,
                 this.threads
             ).disassemble();
