@@ -13,6 +13,8 @@ import org.eolang.jeo.representation.bytecode.BytecodeObject;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.xembly.ImpossibleModificationException;
 import org.xembly.Transformers;
 import org.xembly.Xembler;
@@ -122,19 +124,27 @@ final class DirectivesObjectTest {
         );
     }
 
-    @Test
-    void recordsConfiguredInstant() throws ImpossibleModificationException {
+    @ParameterizedTest
+    @CsvSource({
+        "2026-01-01T03:30:15.123+02:00, 2026-01-01T01:30:15.123Z",
+        "2026-01-01T23:30:15-02:00, 2026-01-02T01:30:15Z",
+        "2026-01-01T01:30:15.123Z, 2026-01-01T01:30:15.123Z",
+        "2016-12-31T23:59:60Z, 2016-12-31T23:59:59Z",
+        "2026-01-01T24:00:00z, 2026-01-02T00:00:00Z"
+    })
+    void recordsConfiguredInstant(final String input, final String expected)
+        throws ImpossibleModificationException {
         final ClassName clazz = new ClassName("Sample");
         MatcherAssert.assertThat(
             "XMIR must record the chosen build instant",
             new Xembler(
                 new DirectivesObject(
-                    new Format(Format.TIMESTAMP, "2026-01-01T03:30:15.123+02:00"),
+                    new Format(Format.TIMESTAMP, input),
                     new DirectivesClass(clazz),
                     new DirectivesMetas(clazz)
                 )
             ).xml(),
-            XhtmlMatchers.hasXPath("/object[@time='2026-01-01T01:30:15.123Z']")
+            XhtmlMatchers.hasXPath(String.format("/object[@time='%s']", expected))
         );
     }
 

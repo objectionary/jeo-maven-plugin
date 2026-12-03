@@ -35,7 +35,7 @@ final class DisassembleMojoTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"yesterday", "2026-01-01"})
+    @ValueSource(strings = {"yesterday", "2026-01-01", "2026-01-01T03:30:15"})
     @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
     void rejectsInvalidTimestampBeforeAnyWork(final String value) throws Exception {
         final DisassembleMojo mojo = new DisassembleMojo();

@@ -5,6 +5,7 @@
 package org.eolang.jeo.representation.directives;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -211,11 +212,21 @@ public final class Format {
             final String name = (String) properties[index];
             Object value = properties[index + 1];
             if (Format.TIMESTAMP.equals(name) && value instanceof String && !"".equals(value)) {
-                value = Instant.parse((String) value).toString();
+                value = Format.parseTimestamp((String) value).toString();
             }
             map.put(name, value);
         }
         return Collections.unmodifiableMap(map);
+    }
+
+    private static Instant parseTimestamp(final String text) {
+        final Instant instant;
+        if (text.endsWith("Z") || text.endsWith("z")) {
+            instant = Instant.parse(text);
+        } else {
+            instant = OffsetDateTime.parse(text).toInstant();
+        }
+        return instant;
     }
 
     private static Map<String, Object> defaults() {
