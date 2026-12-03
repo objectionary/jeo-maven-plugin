@@ -14,6 +14,8 @@ import org.eolang.jeo.representation.asm.AsmLabels;
 import org.eolang.jeo.representation.directives.DirectivesTypeAnnotation;
 import org.eolang.jeo.representation.directives.Format;
 import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.RecordComponentVisitor;
@@ -134,14 +136,50 @@ public final class BytecodeTypeAnnotation {
      * @param visitor Visitor to write to
      */
     public void write(final RecordComponentVisitor visitor) {
-        final AnnotationVisitor visited = visitor.visitTypeAnnotation(
-            this.ref, TypePath.fromString(this.path), this.desc, this.visible
+        this.writeValues(
+            visitor.visitTypeAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
         );
-        if (visited == null) {
-            return;
-        }
-        this.values.forEach(v -> v.writeTo(visited));
-        visited.visitEnd();
+    }
+
+    /**
+     * Write type annotation.
+     *
+     * @param visitor Visitor to write to
+     */
+    public void write(final ClassVisitor visitor) {
+        this.writeValues(
+            visitor.visitTypeAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
+        );
+    }
+
+    /**
+     * Write type annotation.
+     *
+     * @param visitor Visitor to write to
+     */
+    public void write(final FieldVisitor visitor) {
+        this.writeValues(
+            visitor.visitTypeAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
+        );
+    }
+
+    /**
+     * Write type annotation.
+     *
+     * @param visitor Visitor to write to
+     */
+    public void write(final MethodVisitor visitor) {
+        this.writeValues(
+            visitor.visitTypeAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
+        );
     }
 
     /**
@@ -153,14 +191,11 @@ public final class BytecodeTypeAnnotation {
      * @param visitor Visitor to write to
      */
     public void writeInsn(final MethodVisitor visitor) {
-        final AnnotationVisitor visited = visitor.visitInsnAnnotation(
-            this.ref, TypePath.fromString(this.path), this.desc, this.visible
+        this.writeValues(
+            visitor.visitInsnAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
         );
-        if (visited == null) {
-            return;
-        }
-        this.values.forEach(v -> v.writeTo(visited));
-        visited.visitEnd();
     }
 
     /**
@@ -169,14 +204,11 @@ public final class BytecodeTypeAnnotation {
      * @param visitor Visitor to write to
      */
     public void writeTryCatch(final MethodVisitor visitor) {
-        final AnnotationVisitor visited = visitor.visitTryCatchAnnotation(
-            this.ref, TypePath.fromString(this.path), this.desc, this.visible
+        this.writeValues(
+            visitor.visitTryCatchAnnotation(
+                this.ref, TypePath.fromString(this.path), this.desc, this.visible
+            )
         );
-        if (visited == null) {
-            return;
-        }
-        this.values.forEach(v -> v.writeTo(visited));
-        visited.visitEnd();
     }
 
     /**
@@ -309,19 +341,23 @@ public final class BytecodeTypeAnnotation {
             ends[position] = labels.label(scope.end());
             slots[position] = scope.slot();
         }
-        final AnnotationVisitor visited = visitor.visitLocalVariableAnnotation(
-            this.ref,
-            TypePath.fromString(this.path),
-            starts,
-            ends,
-            slots,
-            this.desc,
-            this.visible
+        this.writeValues(
+            visitor.visitLocalVariableAnnotation(
+                this.ref,
+                TypePath.fromString(this.path),
+                starts,
+                ends,
+                slots,
+                this.desc,
+                this.visible
+            )
         );
-        if (visited == null) {
-            return;
+    }
+
+    private void writeValues(final AnnotationVisitor visited) {
+        if (visited != null) {
+            this.values.forEach(v -> v.writeTo(visited));
+            visited.visitEnd();
         }
-        this.values.forEach(v -> v.writeTo(visited));
-        visited.visitEnd();
     }
 }
