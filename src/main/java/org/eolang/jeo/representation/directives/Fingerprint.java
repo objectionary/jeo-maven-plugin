@@ -59,6 +59,9 @@ public final class Fingerprint {
         props.put(Format.MODIFIERS, this.format.modifiers());
         props.put(Format.PRETTY, this.format.pretty());
         props.put(Format.WITH_LISTING, this.format.withListing());
+        if (!this.format.timestamp().isEmpty()) {
+            props.put(Format.TIMESTAMP, this.format.timestamp());
+        }
         return props.entrySet()
             .stream()
             .map(entry -> String.format("%s=%s", entry.getKey(), entry.getValue()))

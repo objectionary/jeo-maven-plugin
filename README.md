@@ -133,6 +133,9 @@ generated XMIR:
   representation of the bytecode.
 * `omitComments` (`true` by default) — when set to `false`, the
   generated XMIR contains explanatory comments.
+* `timestamp` fixes the XMIR creation time to an ISO-8601 instant, such as
+  `2026-01-01T00:00:00Z`. Set it with `-Djeo.disassemble.timestamp=...`.
+  When omitted, each new document records its creation time in UTC.
 * `prettyXmir` (`true` by default) — when set to `false`, the
   generated XMIR is not pretty-printed.
 * `modifiers` (`false` by default) — when set to `true`, class and

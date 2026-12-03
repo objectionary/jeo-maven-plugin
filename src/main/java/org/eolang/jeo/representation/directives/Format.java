@@ -4,6 +4,8 @@
  */
 package org.eolang.jeo.representation.directives;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,6 +54,11 @@ public final class Format {
      * Expected to be a string value.
      */
     public static final String MODE = "mode";
+
+    /**
+     * Fixed timestamp for reproducible XMIR output.
+     */
+    public static final String TIMESTAMP = "timestamp";
 
     /**
      * All properties of the format.
@@ -140,6 +147,15 @@ public final class Format {
         return this.string(Format.MODE);
     }
 
+    /**
+     * Configured ISO-8601 timestamp, or the empty string for wall-clock time.
+     *
+     * @return Timestamp option
+     */
+    public String timestamp() {
+        return this.string(Format.TIMESTAMP);
+    }
+
     @Override
     public String toString() {
         return String.format("Format(properties=%s)", this.properties);
@@ -193,9 +209,24 @@ public final class Format {
                     String.format("Property name '%s' is not a string", properties[index])
                 );
             }
-            map.put((String) properties[index], properties[index + 1]);
+            final String name = (String) properties[index];
+            Object value = properties[index + 1];
+            if (Format.TIMESTAMP.equals(name) && value instanceof String && !"".equals(value)) {
+                value = Format.parseTimestamp((String) value).toString();
+            }
+            map.put(name, value);
         }
         return Collections.unmodifiableMap(map);
+    }
+
+    private static Instant parseTimestamp(final String text) {
+        final Instant instant;
+        if (text.endsWith("Z") || text.endsWith("z")) {
+            instant = Instant.parse(text);
+        } else {
+            instant = OffsetDateTime.parse(text).toInstant();
+        }
+        return instant;
     }
 
     private static Map<String, Object> defaults() {

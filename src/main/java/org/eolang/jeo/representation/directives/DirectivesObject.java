@@ -5,9 +5,7 @@
 package org.eolang.jeo.representation.directives;
 
 import com.jcabi.manifests.Manifests;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.Instant;
 import java.util.Iterator;
 import org.xembly.Directive;
 import org.xembly.Directives;
@@ -65,13 +63,17 @@ public final class DirectivesObject implements Iterable<Directive> {
 
     @Override
     public Iterator<Directive> iterator() {
+        String time = this.format.timestamp();
+        if (time.isEmpty()) {
+            time = Instant.now().toString();
+        }
         final Directives directives = new Directives()
             .add("object")
             .attr("xmlns:xsi", "http://www.w3.org/2001/XMLSchema-instance")
             .attr("version", Manifests.read("JEO-Version"))
             .attr("revision", Manifests.read("JEO-Revision"))
             .attr("dob", Manifests.read("JEO-Dob"))
-            .attr("time", ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ISO_INSTANT))
+            .attr("time", time)
             .attr("author", "jeo-maven-plugin")
             .attr("xsi:noNamespaceSchemaLocation", "https://www.eolang.org/xsd/XMIR-0.58.6.xsd");
         final String listing = this.format.listing();
