@@ -200,7 +200,10 @@ public final class JcabiXmlNode implements XmlNode {
             "idempotent-attribute-is-not-first",
             "empty-object",
             "object-has-data",
-            "line-is-absent"
+            "line-is-absent",
+            "mandatory-home",
+            "mandatory-spdx",
+            "mandatory-version"
         );
         return Stream.concat(
             rules.stream(),
