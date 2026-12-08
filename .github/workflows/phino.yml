@@ -32,7 +32,7 @@ jobs:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             maven-
-      - uses: objectionary/phino@863d287df11f82d8b9436186ae37cc15a0d261ed  # master
+      - uses: objectionary/phino@91a44a25ea774862ad5e92e9a144bae2dcdaa413  # master
         with:
           version: 0.0.171
       - run: mvn clean install -ntp -D"skipTests" -D"invoker.test=phi-unphi" --errors --batch-mode
