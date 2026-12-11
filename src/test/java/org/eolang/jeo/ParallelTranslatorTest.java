@@ -10,9 +10,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eolang.jeo.representation.bytecode.BytecodeClass;
 import org.eolang.jeo.representation.bytecode.BytecodeObject;
@@ -150,6 +156,37 @@ final class ParallelTranslatorTest {
     }
 
     @Test
+    void translatesConcurrentlyAcrossMultipleThreads(@TempDir final Path temp) {
+        final CyclicBarrier barrier = new CyclicBarrier(2);
+        final AtomicInteger overlapped = new AtomicInteger(0);
+        new ParallelTranslator(
+            path -> ParallelTranslatorTest.waitForPeer(path, barrier, overlapped),
+            2
+        ).apply(
+            Stream.of(temp.resolve("First.class"), temp.resolve("Second.class"))
+        ).forEach(ignored -> { });
+        MatcherAssert.assertThat(
+            "Both workers must meet at the barrier concurrently when two threads are requested",
+            overlapped.get(),
+            Matchers.equalTo(2)
+        );
+    }
+
+    @Test
+    void translatesMultipleFilesWithAutoThreads(@TempDir final Path temp) {
+        final Path first = temp.resolve("First.class");
+        final Path second = temp.resolve("Second.class");
+        final Path third = temp.resolve("Third.class");
+        MatcherAssert.assertThat(
+            "Auto thread selection (threads=0) must translate every input path",
+            new ParallelTranslator(Function.identity(), 0)
+                .apply(Stream.of(first, second, third))
+                .collect(Collectors.toList()),
+            Matchers.containsInAnyOrder(first, second, third)
+        );
+    }
+
+    @Test
     void stopsTranslationWhenWaitingThreadIsInterrupted(@TempDir final Path temp)
         throws InterruptedException {
         final CountDownLatch started = new CountDownLatch(1);
@@ -206,6 +243,23 @@ final class ParallelTranslatorTest {
             throw new IllegalStateException(exception);
         }
         return result;
+    }
+
+    private static Path waitForPeer(
+        final Path path,
+        final CyclicBarrier barrier,
+        final AtomicInteger overlapped
+    ) {
+        try {
+            barrier.await(5L, TimeUnit.SECONDS);
+            overlapped.incrementAndGet();
+        } catch (final InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(exception);
+        } catch (final BrokenBarrierException | TimeoutException exception) {
+            throw new IllegalStateException("Workers did not overlap concurrently", exception);
+        }
+        return path;
     }
 
     private static Path transform(final Path path) {
