@@ -61,6 +61,7 @@ final class AsmMethod {
             this.tryblocks(ids),
             this.instructions(ids, annotations.unattached()),
             new AsmAnnotations(this.node).bytecode(),
+            new AsmTypeAnnotations(this.node).bytecode(),
             new BytecodeMethodProperties(
                 this.node.access,
                 this.node.name,

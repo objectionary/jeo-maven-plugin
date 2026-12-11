@@ -43,6 +43,7 @@ final class AsmField {
             this.node.value,
             this.node.access,
             new AsmAnnotations(this.node).bytecode(),
+            new AsmTypeAnnotations(this.node).bytecode(),
             new BytecodeAttributes(new AsmUnknownAttributes(this.node).bytecode())
         );
     }
