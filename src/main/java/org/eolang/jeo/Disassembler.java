@@ -11,6 +11,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eolang.jeo.representation.Counter;
@@ -127,13 +128,17 @@ public final class Disassembler {
     public void disassemble() {
         final List<Path> paths = this.classes.all().collect(Collectors.toList());
         final Counter counter = new Counter(paths.size());
+        final AtomicInteger cached = new AtomicInteger();
         try (
             Stream<Path> stream = new Summary(
                 "Disassembling",
                 "disassembled",
                 this.classes.toString(),
                 this.target,
-                new ParallelTranslator(path -> this.disassemble(path, counter), this.threads)
+                new ParallelTranslator(
+                    path -> this.disassemble(path, counter, cached), this.threads
+                ),
+                cached
             ).apply(paths.stream())
         ) {
             this.clean(
@@ -196,7 +201,7 @@ public final class Disassembler {
         );
     }
 
-    private Path disassemble(final Path path, final Counter counter) {
+    private Path disassemble(final Path path, final Counter counter, final AtomicInteger cached) {
         final Transformation trans = new Caching(
             new Logging(
                 "Disassembling",
@@ -207,7 +212,8 @@ public final class Disassembler {
                 this.debug,
                 counter
             ),
-            new Fingerprint(this.params).toString()
+            new Fingerprint(this.params).toString(),
+            cached::incrementAndGet
         );
         trans.transform();
         return trans.target();
