@@ -20,21 +20,42 @@
 <a class="jxr_linenumber" name="L12" href="#L12">12</a>  
 <a class="jxr_linenumber" name="L13" href="#L13">13</a>  <em class="jxr_javadoccomment">/**</em>
 <a class="jxr_linenumber" name="L14" href="#L14">14</a>  <em class="jxr_javadoccomment"> * Test case for {@link DirectivesLabel}.</em>
-<a class="jxr_linenumber" name="L15" href="#L15">15</a>  <em class="jxr_javadoccomment"> * @since 0.12.0</em>
-<a class="jxr_linenumber" name="L16" href="#L16">16</a>  <em class="jxr_javadoccomment"> */</em>
-<a class="jxr_linenumber" name="L17" href="#L17">17</a>  <strong class="jxr_keyword">final</strong> <strong class="jxr_keyword">class</strong> <a name="DirectivesLabelTest" href="../../../../../org/eolang/jeo/representation/directives/DirectivesLabelTest.html#DirectivesLabelTest">DirectivesLabelTest</a> {
-<a class="jxr_linenumber" name="L18" href="#L18">18</a>  
-<a class="jxr_linenumber" name="L19" href="#L19">19</a>      @Test
-<a class="jxr_linenumber" name="L20" href="#L20">20</a>      <strong class="jxr_keyword">void</strong> createsCorrectXmlLabel() <strong class="jxr_keyword">throws</strong> ImpossibleModificationException {
-<a class="jxr_linenumber" name="L21" href="#L21">21</a>          MatcherAssert.assertThat(
-<a class="jxr_linenumber" name="L22" href="#L22">22</a>              <span class="jxr_string">"Expected XML to contain a label directive with the identifier 'test-label'"</span>,
-<a class="jxr_linenumber" name="L23" href="#L23">23</a>              <strong class="jxr_keyword">new</strong> Xembler(<strong class="jxr_keyword">new</strong> DirectivesLabel(0, <strong class="jxr_keyword">new</strong> Format(), <span class="jxr_string">"test-label"</span>)).xml(),
-<a class="jxr_linenumber" name="L24" href="#L24">24</a>              XhtmlMatchers.hasXPaths(
-<a class="jxr_linenumber" name="L25" href="#L25">25</a>                  <strong class="jxr_keyword">new</strong> <a name="JeoBaseXpath" href="../../../../../org/eolang/jeo/representation/directives/JeoBaseXpath.html#JeoBaseXpath">JeoBaseXpath</a>(<span class="jxr_string">"/o"</span>, <span class="jxr_string">"label"</span>).toXpath()
-<a class="jxr_linenumber" name="L26" href="#L26">26</a>              )
-<a class="jxr_linenumber" name="L27" href="#L27">27</a>          );
-<a class="jxr_linenumber" name="L28" href="#L28">28</a>      }
-<a class="jxr_linenumber" name="L29" href="#L29">29</a>  }
+<a class="jxr_linenumber" name="L15" href="#L15">15</a>  <em class="jxr_javadoccomment"> *</em>
+<a class="jxr_linenumber" name="L16" href="#L16">16</a>  <em class="jxr_javadoccomment"> * @since 0.12.0</em>
+<a class="jxr_linenumber" name="L17" href="#L17">17</a>  <em class="jxr_javadoccomment"> */</em>
+<a class="jxr_linenumber" name="L18" href="#L18">18</a>  <strong class="jxr_keyword">final</strong> <strong class="jxr_keyword">class</strong> <a name="DirectivesLabelTest" href="../../../../../org/eolang/jeo/representation/directives/DirectivesLabelTest.html#DirectivesLabelTest">DirectivesLabelTest</a> {
+<a class="jxr_linenumber" name="L19" href="#L19">19</a>  
+<a class="jxr_linenumber" name="L20" href="#L20">20</a>      @Test
+<a class="jxr_linenumber" name="L21" href="#L21">21</a>      <strong class="jxr_keyword">void</strong> createsCorrectXmlLabel() <strong class="jxr_keyword">throws</strong> ImpossibleModificationException {
+<a class="jxr_linenumber" name="L22" href="#L22">22</a>          MatcherAssert.assertThat(
+<a class="jxr_linenumber" name="L23" href="#L23">23</a>              <span class="jxr_string">"Expected XML to contain a label directive with the identifier 'test-label'"</span>,
+<a class="jxr_linenumber" name="L24" href="#L24">24</a>              <strong class="jxr_keyword">new</strong> Xembler(<strong class="jxr_keyword">new</strong> DirectivesLabel(0, <strong class="jxr_keyword">new</strong> Format(), <span class="jxr_string">"test-label"</span>)).xml(),
+<a class="jxr_linenumber" name="L25" href="#L25">25</a>              XhtmlMatchers.hasXPaths(
+<a class="jxr_linenumber" name="L26" href="#L26">26</a>                  <strong class="jxr_keyword">new</strong> <a name="JeoBaseXpath" href="../../../../../org/eolang/jeo/representation/directives/JeoBaseXpath.html#JeoBaseXpath">JeoBaseXpath</a>(<span class="jxr_string">"/o"</span>, <span class="jxr_string">"label"</span>).toXpath()
+<a class="jxr_linenumber" name="L27" href="#L27">27</a>              )
+<a class="jxr_linenumber" name="L28" href="#L28">28</a>          );
+<a class="jxr_linenumber" name="L29" href="#L29">29</a>      }
+<a class="jxr_linenumber" name="L30" href="#L30">30</a>  
+<a class="jxr_linenumber" name="L31" href="#L31">31</a>      @Test
+<a class="jxr_linenumber" name="L32" href="#L32">32</a>      <strong class="jxr_keyword">void</strong> carriesTheIdentifierOfTheLabel() <strong class="jxr_keyword">throws</strong> ImpossibleModificationException {
+<a class="jxr_linenumber" name="L33" href="#L33">33</a>          MatcherAssert.assertThat(
+<a class="jxr_linenumber" name="L34" href="#L34">34</a>              <span class="jxr_string">"The label must hold its identifier as a string value"</span>,
+<a class="jxr_linenumber" name="L35" href="#L35">35</a>              <strong class="jxr_keyword">new</strong> Xembler(<strong class="jxr_keyword">new</strong> DirectivesLabel(0, <strong class="jxr_keyword">new</strong> Format(), <span class="jxr_string">"test-label"</span>)).xml(),
+<a class="jxr_linenumber" name="L36" href="#L36">36</a>              XhtmlMatchers.hasXPaths(
+<a class="jxr_linenumber" name="L37" href="#L37">37</a>                  <span class="jxr_string">"/o/o[@base='Φ.string']/o/o[@as='data' and text()='74-65-73-74-2D-6C-61-62-65-6C']"</span>
+<a class="jxr_linenumber" name="L38" href="#L38">38</a>              )
+<a class="jxr_linenumber" name="L39" href="#L39">39</a>          );
+<a class="jxr_linenumber" name="L40" href="#L40">40</a>      }
+<a class="jxr_linenumber" name="L41" href="#L41">41</a>  
+<a class="jxr_linenumber" name="L42" href="#L42">42</a>      @Test
+<a class="jxr_linenumber" name="L43" href="#L43">43</a>      <strong class="jxr_keyword">void</strong> writesNopWhenIdentifierIsAbsent() <strong class="jxr_keyword">throws</strong> ImpossibleModificationException {
+<a class="jxr_linenumber" name="L44" href="#L44">44</a>          MatcherAssert.assertThat(
+<a class="jxr_linenumber" name="L45" href="#L45">45</a>              <span class="jxr_string">"A label without identifier must become a nop"</span>,
+<a class="jxr_linenumber" name="L46" href="#L46">46</a>              <strong class="jxr_keyword">new</strong> Xembler(<strong class="jxr_keyword">new</strong> DirectivesLabel(3, <strong class="jxr_keyword">new</strong> Format(), <strong class="jxr_keyword">null</strong>)).xml(),
+<a class="jxr_linenumber" name="L47" href="#L47">47</a>              XhtmlMatchers.hasXPaths(<span class="jxr_string">"/o[@base='Φ.nop' and @name='n3']"</span>)
+<a class="jxr_linenumber" name="L48" href="#L48">48</a>          );
+<a class="jxr_linenumber" name="L49" href="#L49">49</a>      }
+<a class="jxr_linenumber" name="L50" href="#L50">50</a>  }
 </pre>
 <hr/>
 <div id="footer">© 2023–2026 <a href="https://github.com/objectionary/eo">EO</a></div>

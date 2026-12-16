@@ -84,14 +84,19 @@
 <a class="jxr_linenumber" name="L76" href="#L76">76</a>      }
 <a class="jxr_linenumber" name="L77" href="#L77">77</a>  
 <a class="jxr_linenumber" name="L78" href="#L78">78</a>      @Test
-<a class="jxr_linenumber" name="L79" href="#L79">79</a>      <strong class="jxr_keyword">void</strong> createsDirectivesWithVersion() {
+<a class="jxr_linenumber" name="L79" href="#L79">79</a>      <strong class="jxr_keyword">void</strong> createsOnlyPackageMeta() {
 <a class="jxr_linenumber" name="L80" href="#L80">80</a>          MatcherAssert.assertThat(
-<a class="jxr_linenumber" name="L81" href="#L81">81</a>              <span class="jxr_string">"We expect that &lt;metas&gt;/&lt;version&gt; will be created"</span>,
+<a class="jxr_linenumber" name="L81" href="#L81">81</a>              <span class="jxr_string">"We expect that only the &lt;metas&gt;/&lt;package&gt; meta is created, without redundant 'home', 'spdx' and 'version' metas"</span>,
 <a class="jxr_linenumber" name="L82" href="#L82">82</a>              <strong class="jxr_keyword">new</strong> Xembler(<strong class="jxr_keyword">new</strong> DirectivesMetas(<strong class="jxr_keyword">new</strong> ClassName(<span class="jxr_string">"WithVersion"</span>))).xmlQuietly(),
-<a class="jxr_linenumber" name="L83" href="#L83">83</a>              XhtmlMatchers.hasXPath(<span class="jxr_string">"/metas/meta[head[text()='version']]"</span>)
-<a class="jxr_linenumber" name="L84" href="#L84">84</a>          );
-<a class="jxr_linenumber" name="L85" href="#L85">85</a>      }
-<a class="jxr_linenumber" name="L86" href="#L86">86</a>  }
+<a class="jxr_linenumber" name="L83" href="#L83">83</a>              Matchers.allOf(
+<a class="jxr_linenumber" name="L84" href="#L84">84</a>                  XhtmlMatchers.hasXPath(<span class="jxr_string">"/metas/meta[head[text()='package']]"</span>),
+<a class="jxr_linenumber" name="L85" href="#L85">85</a>                  Matchers.not(XhtmlMatchers.hasXPath(<span class="jxr_string">"/metas/meta[head[text()='home']]"</span>)),
+<a class="jxr_linenumber" name="L86" href="#L86">86</a>                  Matchers.not(XhtmlMatchers.hasXPath(<span class="jxr_string">"/metas/meta[head[text()='spdx']]"</span>)),
+<a class="jxr_linenumber" name="L87" href="#L87">87</a>                  Matchers.not(XhtmlMatchers.hasXPath(<span class="jxr_string">"/metas/meta[head[text()='version']]"</span>))
+<a class="jxr_linenumber" name="L88" href="#L88">88</a>              )
+<a class="jxr_linenumber" name="L89" href="#L89">89</a>          );
+<a class="jxr_linenumber" name="L90" href="#L90">90</a>      }
+<a class="jxr_linenumber" name="L91" href="#L91">91</a>  }
 </pre>
 <hr/>
 <div id="footer">© 2023–2026 <a href="https://github.com/objectionary/eo">EO</a></div>

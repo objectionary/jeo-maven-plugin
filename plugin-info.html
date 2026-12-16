@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Plugin Documentation – jeo-maven-plugin</title>
+        <title>Plugin Details – jeo-maven-plugin</title>
         <link media="all" rel="stylesheet" type="text/css" href="./css/jcabi.css">
                         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin=anonymous></script>
         <script src="./js/jcabi.js"></script>
@@ -84,7 +84,7 @@
                                                                             </ul>
                                                             </li>
                                                                                                                                         <li  class='active' >
-                                <span>                        <a href="plugin-info.html" title="Plugin Documentation">Plugin Documentation</a>
+                                <span>                        <a href="plugin-info.html" title="Plugin Details">Plugin Details</a>
         </span>
                                                                                                                                                                                         <ul>
                                                                             </ul>
@@ -117,11 +117,11 @@
                             </div>
                             <ul class="badges">
                                 <li>
-                                    <strong itemprop="version">0.15.3</strong>
+                                    <strong itemprop="version">0.16.0</strong>
                                 </li>
                                 <li>
-                                    <time itemprop="datePublished" datetime="2026-07-02">
-                                        2-Jul-2026
+                                    <time itemprop="datePublished" datetime="2026-12-16">
+                                        16-Dec-2026
                                     </time>
                                 </li>
                                 <li class="menu-button">menu</li>
@@ -132,8 +132,8 @@
                                 <img src="https://www.jcabi.com/fork-me.svg" class="fork-me">
                             </a>
                                                 <article itemprop="articleBody">
-                            <section><a id="Plugin_Documentation"></a>
-<h1>Plugin Documentation</h1>
+                            <section><a id="Plugin_Details"></a>
+<h1>Plugin Details</h1>
 <p>This report describes goals, parameters details, requirements and sample usage of this plugin.</p><section><a id="Goals"></a>
 <h2>Goals</h2>
 <p>Goals available for this plugin:</p>
@@ -143,19 +143,19 @@
 <th>Description</th></tr>
 <tr class="b">
 <td><a href="./assemble-mojo.html">jeo:assemble</a></td>
-<td>Assembles XMIR representation of Java bytecode into executable class files. 
+<td>Assembles XMIR representation of Java bytecode into executable class files.
 <p>This Maven plugin converts low-level EO representation (in XMIR format) into Java bytecode that can be executed by the Java Virtual Machine. The plugin performs pure assembly without applying any optimizations or improvements to the bytecode.</p>
 <p>The plugin supports optional bytecode verification to ensure generated classes are valid and can be loaded by the JVM.</p></td></tr>
 <tr class="a">
 <td><a href="./disassemble-mojo.html">jeo:disassemble</a></td>
-<td>Disassembles Java bytecode into XMIR representation. 
+<td>Disassembles Java bytecode into XMIR representation.
 <p>This Maven plugin converts compiled Java class files into low-level EO representation (in XMIR format) that contains JVM opcodes and their operands. The resulting XMIR files preserve all bytecode instructions and can be assembled back into executable class files.</p>
 <p>The plugin supports different disassembly modes to control the level of detail in the output, including debug information such as line numbers and variable names.</p></td></tr>
 <tr class="b">
 <td><a href="./help-mojo.html">jeo:help</a></td>
 <td>Display help information on jeo-maven-plugin.
 <br />
- Call <code>mvn jeo:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display parameter details.</td></tr></table></section><section><a id="System_Requirements"></a>
+Call <code>mvn jeo:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display parameter details.</td></tr></table></section><section><a id="System_Requirements"></a>
 <h2>System Requirements</h2>
 <p>The following specifies the minimum requirements to run this Maven plugin:</p>
 <table class="bodyTable">
@@ -164,7 +164,7 @@
 <td>4.0.0-alpha-7</td></tr>
 <tr class="b">
 <td>JDK</td>
-<td>11</td></tr></table></section><section><a id="System_Requirements_History"></a>
+<td>21</td></tr></table></section><section><a id="System_Requirements_History"></a>
 <h2>System Requirements History</h2>
 <p>The following specifies the minimum requirements to run this Maven plugin for historical versions:</p>
 <table class="bodyTable">
@@ -173,7 +173,7 @@
 <th>Maven</th>
 <th>JDK</th></tr>
 <tr class="b">
-<td>from 0.4.6 to 0.15.2</td>
+<td>from 0.4.6 to 0.16.0</td>
 <td>-</td>
 <td>8</td></tr>
 <tr class="a">
@@ -195,7 +195,7 @@
         &lt;plugin&gt;
           &lt;groupId&gt;org.eolang&lt;/groupId&gt;
           &lt;artifactId&gt;jeo-maven-plugin&lt;/artifactId&gt;
-          &lt;version&gt;0.15.3&lt;/version&gt;
+          &lt;version&gt;0.16.0&lt;/version&gt;
         &lt;/plugin&gt;
         ...
       &lt;/plugins&gt;
