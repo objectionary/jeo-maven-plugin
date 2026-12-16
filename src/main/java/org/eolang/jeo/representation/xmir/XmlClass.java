@@ -14,6 +14,7 @@ import org.eolang.jeo.representation.PrefixedName;
 import org.eolang.jeo.representation.bytecode.BytecodeAnnotations;
 import org.eolang.jeo.representation.bytecode.BytecodeAttributes;
 import org.eolang.jeo.representation.bytecode.BytecodeClass;
+import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotations;
 import org.eolang.jeo.representation.directives.DirectivesClass;
 import org.eolang.jeo.representation.directives.DirectivesClassProperties;
 import org.objectweb.asm.Opcodes;
@@ -93,6 +94,7 @@ public final class XmlClass {
                 this.annotations()
                     .map(XmlAnnotations::bytecode)
                     .orElse(new BytecodeAnnotations()),
+                this.types(),
                 this.attributes()
                     .map(XmlAttributes::attributes)
                     .orElseGet(BytecodeAttributes::new),
@@ -141,6 +143,15 @@ public final class XmlClass {
             .filter(object -> "annotations".equals(object.name()))
             .findFirst()
             .map(XmlAnnotations::new);
+    }
+
+    private BytecodeTypeAnnotations types() {
+        return this.node.children()
+            .filter(child -> "type-annotations".equals(child.attribute("name").orElse("")))
+            .findFirst()
+            .map(XmlTypeAnnotations::new)
+            .map(XmlTypeAnnotations::bytecode)
+            .orElseGet(BytecodeTypeAnnotations::new);
     }
 
     private XmlClassProperties properties() {

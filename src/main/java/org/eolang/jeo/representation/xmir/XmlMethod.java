@@ -16,6 +16,7 @@ import org.eolang.jeo.representation.bytecode.BytecodeMaxs;
 import org.eolang.jeo.representation.bytecode.BytecodeMethod;
 import org.eolang.jeo.representation.bytecode.BytecodeMethodParameters;
 import org.eolang.jeo.representation.bytecode.BytecodeMethodProperties;
+import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotations;
 import org.eolang.jeo.representation.directives.JeoFqn;
 
 /**
@@ -70,6 +71,7 @@ public final class XmlMethod {
                     .map(XmlBytecodeEntry::bytecode)
                     .collect(Collectors.toList()),
                 this.annotations(),
+                this.types(),
                 this.properties(),
                 this.defvalue()
                     .map(XmlDefaultValue::bytecode)
@@ -178,6 +180,11 @@ public final class XmlMethod {
             .collect(Collectors.toList());
     }
 
+    private static boolean isRegularAnnotations(final XmlJeoObject object) {
+        final String name = object.name();
+        return name.contains("annotations") && !"type-annotations".equals(name);
+    }
+
     private static XmlBytecodeEntry toEntry(final XmlNode node) {
         final XmlBytecodeEntry result;
         final Optional<String> base = new XmlJeoObject(node).base();
@@ -265,11 +272,20 @@ public final class XmlMethod {
         return this.node.children()
             .map(XmlJeoObject::new)
             .filter(XmlJeoObject::named)
-            .filter(object -> object.name().contains("annotations"))
+            .filter(XmlMethod::isRegularAnnotations)
             .findFirst()
             .map(XmlAnnotations::new)
             .map(XmlAnnotations::bytecode)
             .orElse(new BytecodeAnnotations());
+    }
+
+    private BytecodeTypeAnnotations types() {
+        return this.node.children()
+            .filter(child -> "type-annotations".equals(child.attribute("name").orElse("")))
+            .findFirst()
+            .map(XmlTypeAnnotations::new)
+            .map(XmlTypeAnnotations::bytecode)
+            .orElseGet(BytecodeTypeAnnotations::new);
     }
 
     private Optional<XmlDefaultValue> defvalue() {

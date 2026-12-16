@@ -7,6 +7,7 @@ package org.eolang.jeo.representation.directives;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import org.xembly.Directive;
 
 /**
@@ -72,5 +73,32 @@ public final class DirectivesTypeAnnotations implements Iterable<Directive> {
      */
     public boolean isEmpty() {
         return this.annotations.isEmpty();
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        final boolean result;
+        if (this == other) {
+            result = true;
+        } else if (other instanceof DirectivesTypeAnnotations) {
+            final DirectivesTypeAnnotations directives = (DirectivesTypeAnnotations) other;
+            result = Objects.equals(this.name, directives.name)
+                && Objects.equals(this.annotations, directives.annotations);
+        } else {
+            result = false;
+        }
+        return result;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.name, this.annotations);
+    }
+
+    @Override
+    public String toString() {
+        return String.format(
+            "DirectivesTypeAnnotations(name=%s, annotations=%s)", this.name, this.annotations
+        );
     }
 }

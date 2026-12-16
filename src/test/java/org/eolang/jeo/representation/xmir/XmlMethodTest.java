@@ -4,14 +4,18 @@
  */
 package org.eolang.jeo.representation.xmir;
 
+import java.util.Collections;
 import org.eolang.jeo.representation.bytecode.BytecodeAnnotation;
 import org.eolang.jeo.representation.bytecode.BytecodeAnnotations;
+import org.eolang.jeo.representation.bytecode.BytecodeAttributes;
 import org.eolang.jeo.representation.bytecode.BytecodeLabel;
 import org.eolang.jeo.representation.bytecode.BytecodeLine;
 import org.eolang.jeo.representation.bytecode.BytecodeMaxs;
 import org.eolang.jeo.representation.bytecode.BytecodeMethod;
 import org.eolang.jeo.representation.bytecode.BytecodeMethodProperties;
 import org.eolang.jeo.representation.bytecode.BytecodeTryCatchBlock;
+import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotation;
+import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotations;
 import org.eolang.jeo.representation.directives.DirectivesAnnotation;
 import org.eolang.jeo.representation.directives.DirectivesMaxs;
 import org.eolang.jeo.representation.directives.DirectivesMethod;
@@ -24,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.TypeReference;
+import org.xembly.Directives;
 import org.xembly.ImpossibleModificationException;
 import org.xembly.Xembler;
 
@@ -244,6 +250,42 @@ final class XmlMethodTest {
         MatcherAssert.assertThat(
             "We expect that method with try-catch blocks will be correctly parsed",
             new XmlMethod(new JcabiXmlNode(new Xembler(original.directives(1)).xml())).bytecode(),
+            Matchers.equalTo(original)
+        );
+    }
+
+    @Test
+    void doesNotConfuseTypeAnnotationsWithRegularAnnotations()
+        throws ImpossibleModificationException {
+        final BytecodeMethod original = new BytecodeMethod(
+            Collections.emptyList(),
+            Collections.emptyList(),
+            new BytecodeAnnotations(),
+            new BytecodeTypeAnnotations(
+                new BytecodeTypeAnnotation(
+                    TypeReference.newTypeReference(TypeReference.METHOD_RETURN).getValue(),
+                    null,
+                    "LMarked;",
+                    true,
+                    Collections.emptyList()
+                )
+            ),
+            new BytecodeMethodProperties("foo", "()Ljava/lang/String;", "", Opcodes.ACC_PUBLIC),
+            Collections.emptyList(),
+            new BytecodeMaxs(),
+            new BytecodeAttributes()
+        );
+        MatcherAssert.assertThat(
+            "Removing the regular annotations container must not cause type-annotations to be read as regular annotations",
+            new XmlMethod(
+                new NativeXmlNode(
+                    new Xembler(
+                        new Directives(original.directives(1))
+                            .xpath("/o/o[@name='annotations']")
+                            .remove()
+                    ).xml()
+                )
+            ).bytecode(),
             Matchers.equalTo(original)
         );
     }

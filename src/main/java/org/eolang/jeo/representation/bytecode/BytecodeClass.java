@@ -47,6 +47,11 @@ public final class BytecodeClass {
     private final BytecodeAnnotations annotations;
 
     /**
+     * Type annotations.
+     */
+    private final BytecodeTypeAnnotations types;
+
+    /**
      * Attributes.
      */
     private final BytecodeAttributes attributes;
@@ -136,10 +141,42 @@ public final class BytecodeClass {
         final BytecodeAttributes attributes,
         final BytecodeClassProperties props
     ) {
+        this(
+            name,
+            methods,
+            fields,
+            annotations,
+            new BytecodeTypeAnnotations(),
+            attributes,
+            props
+        );
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param name The class name
+     * @param methods The class methods
+     * @param fields The class fields
+     * @param annotations The class annotations
+     * @param types The class type annotations
+     * @param attributes The class attributes
+     * @param props The class properties
+     */
+    public BytecodeClass(
+        final ClassName name,
+        final List<BytecodeMethod> methods,
+        final List<BytecodeField> fields,
+        final BytecodeAnnotations annotations,
+        final BytecodeTypeAnnotations types,
+        final BytecodeAttributes attributes,
+        final BytecodeClassProperties props
+    ) {
         this.name = name;
         this.cmethods = methods;
         this.fields = fields;
         this.annotations = annotations;
+        this.types = types;
         this.attributes = attributes;
         this.props = props;
     }
@@ -310,6 +347,7 @@ public final class BytecodeClass {
                 .collect(Collectors.toList()),
             this.props.signature(),
             this.annotations.directives(format),
+            this.types.directives(format),
             this.attributes.directives(format, "attributes")
         );
     }
@@ -325,6 +363,7 @@ public final class BytecodeClass {
                 && Objects.equals(this.cmethods, clazz.cmethods)
                 && Objects.equals(this.fields, clazz.fields)
                 && Objects.equals(this.annotations, clazz.annotations)
+                && Objects.equals(this.types, clazz.types)
                 && Objects.equals(this.attributes, clazz.attributes)
                 && Objects.equals(this.props, clazz.props);
         } else {
@@ -336,15 +375,17 @@ public final class BytecodeClass {
     @Override
     public int hashCode() {
         return Objects.hash(
-            this.name, this.cmethods, this.fields, this.annotations, this.attributes, this.props
+            this.name, this.cmethods, this.fields, this.annotations,
+            this.types, this.attributes, this.props
         );
     }
 
     @Override
     public String toString() {
         return String.format(
-            "BytecodeClass(name=%s, cmethods=%s, fields=%s, annotations=%s, attributes=%s, props=%s)",
-            this.name, this.cmethods, this.fields, this.annotations, this.attributes, this.props
+            "BytecodeClass(name=%s, cmethods=%s, fields=%s, annotations=%s, types=%s, attributes=%s, props=%s)",
+            this.name, this.cmethods, this.fields, this.annotations,
+            this.types, this.attributes, this.props
         );
     }
 
@@ -365,6 +406,7 @@ public final class BytecodeClass {
             );
             this.cmethods.forEach(method -> method.register(visitor));
             this.annotations.write(visitor);
+            this.types.write(visitor);
             this.fields.forEach(field -> field.write(visitor));
             this.cmethods.forEach(method -> method.write(visitor));
             this.attributes.write(visitor);
