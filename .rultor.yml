@@ -4,6 +4,7 @@
 # yamllint disable rule:line-length
 architect:
   - volodya-lombrozo
+  - yegor256
 ec2:
   type: t2.2xlarge
 docker:
