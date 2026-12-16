@@ -62,13 +62,13 @@ the full `groupId:artifactId:version:goal` coordinates instead (see also
 [Run Without a POM File](#run-without-a-pom-file)):
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:disassemble
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble
 ```
 
 or
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:assemble
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble
 ```
 
 ## Invoke the plugin from the Maven lifecycle
@@ -83,7 +83,7 @@ configuration to your `pom.xml` file:
     <plugin>
       <groupId>org.eolang</groupId>
       <artifactId>jeo-maven-plugin</artifactId>
-      <version>0.15.3</version>
+      <version>0.16.0</version>
       <executions>
         <execution>
           <id>bytecode-to-eo</id>
@@ -223,7 +223,7 @@ You can run the plugin in a project that does not contain a `pom.xml` file.
 For example, to disassemble compiled classes, use:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:disassemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble \
   -Djeo.disassemble.sourcesDir=input \
   -Djeo.disassemble.outputDir=xmir
 ```
@@ -234,7 +234,7 @@ in [DisassembleMojo.java](src/main/java/org/eolang/jeo/DisassembleMojo.java).
 Similarly, you can run the `assemble` goal:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:assemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble \
     -Djeo.assemble.sourcesDir=xmir \
     -Djeo.assemble.outputDir=output
 ```
