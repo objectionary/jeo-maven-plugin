@@ -21,7 +21,7 @@ jobs:
     strategy:
       matrix:
         os: [ ubuntu-24.04, macos-15, windows-2022 ]
-        java: [ 11, 23 ]
+        java: [ 17, 23 ]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

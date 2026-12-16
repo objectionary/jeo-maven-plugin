@@ -71,7 +71,7 @@ final class JcabiXmlDocTest {
             ).getMessage(),
             Matchers.allOf(
                 Matchers.containsString(path.toString()),
-                Matchers.containsString("duplicate-names"),
+                Matchers.containsString("validate-attribute-names"),
                 Matchers.not(Matchers.containsString("<?xml")),
                 Matchers.not(Matchers.containsString("<object"))
             )

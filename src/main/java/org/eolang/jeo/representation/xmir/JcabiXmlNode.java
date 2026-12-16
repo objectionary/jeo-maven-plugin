@@ -6,6 +6,8 @@ package org.eolang.jeo.representation.xmir;
 
 import com.jcabi.xml.XML;
 import com.jcabi.xml.XMLDocument;
+import com.jcabi.xml.XSL;
+import com.jcabi.xml.XSLDocument;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -32,6 +34,15 @@ public final class JcabiXmlNode implements XmlNode {
      * Set of ignored defects.
      */
     private static final Collection<String> IGNORE = JcabiXmlNode.ignored();
+
+    /**
+     * EO parser check that finds attributes declared twice in one formation.
+     */
+    private static final XSL DUPLICATES = new XSLDocument(
+        JcabiXmlNode.class.getResourceAsStream(
+            "/org/eolang/parser/parse/validate-attribute-names.xsl"
+        )
+    );
 
     /**
      * XML document.
@@ -102,18 +113,23 @@ public final class JcabiXmlNode implements XmlNode {
 
     @Override
     public void validate() {
-        final Collection<Defect> defects = new Source(new StrictXmir(this.doc)).defects()
-            .stream()
-            .filter(defect -> !defect.experimental())
-            .filter(JcabiXmlNode::notIgnored)
-            .collect(Collectors.toList());
+        final Collection<String> defects = Stream.concat(
+            new Source(new StrictXmir(this.doc)).defects()
+                .stream()
+                .filter(defect -> !defect.experimental())
+                .filter(JcabiXmlNode::notIgnored)
+                .map(Object::toString),
+            JcabiXmlNode.DUPLICATES.transform(this.doc)
+                .xpath("/object/errors/error[@check='validate-attribute-names']/text()")
+                .stream()
+                .map(error -> String.format("[validate-attribute-names CRITICAL] %s", error))
+        ).collect(Collectors.toList());
         if (!defects.isEmpty()) {
             throw new IllegalStateException(
                 String.format(
                     "XMIR is incorrect (%d errors): %s",
                     defects.size(),
-                    defects.stream().map(Object::toString)
-                        .collect(Collectors.joining(System.lineSeparator()))
+                    String.join(System.lineSeparator(), defects)
                 )
             );
         }
@@ -203,7 +219,13 @@ public final class JcabiXmlNode implements XmlNode {
             "line-is-absent",
             "mandatory-home",
             "mandatory-spdx",
-            "mandatory-version"
+            "mandatory-version",
+            "mandatory-architect",
+            "unsorted-named-attributes",
+            "shadowed-attribute",
+            "non-kebab-name",
+            "reserved-name",
+            "invalid-name-notation"
         );
         return Stream.concat(
             rules.stream(),

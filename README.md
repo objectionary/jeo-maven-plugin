@@ -18,9 +18,9 @@ The plugin also provides the ability to assemble EO back into Java bytecode.
 
 ## How to use
 
-You need at least **Maven 3.1+** and **Java 11+** to run the plugin.
+You need at least **Maven 3.1+** and **Java 17+** to run the plugin.
 (Actually, the plugin requires **Java 8+**, but since the main
-dependency [eo](https://github.com/objectionary/eo) requires **Java 11**,
+dependency [eo](https://github.com/objectionary/eo) requires **Java 17**,
 we are obligated to use it as well.)
 
 The plugin can convert compiled `.class` files into EO by using
@@ -686,4 +686,4 @@ It might take significantly more time to build,
 but it will ensure that all transformations are correct and aligned with
 the XMIR specification.
 
-You will need [Maven 3.3+](https://maven.apache.org) and Java 11+ installed.
+You will need [Maven 3.3+](https://maven.apache.org) and Java 17+ installed.
