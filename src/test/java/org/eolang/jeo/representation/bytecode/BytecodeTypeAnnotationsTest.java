@@ -2,20 +2,14 @@
  * SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
  * SPDX-License-Identifier: MIT
  */
-package org.eolang.jeo.representation;
+package org.eolang.jeo.representation.bytecode;
 
 import com.jcabi.matchers.XhtmlMatchers;
 import com.jcabi.xml.XML;
 import java.util.Collections;
 import org.eolang.jeo.VerifiedBytecode;
-import org.eolang.jeo.representation.bytecode.Bytecode;
-import org.eolang.jeo.representation.bytecode.BytecodeAnnotations;
-import org.eolang.jeo.representation.bytecode.BytecodeAttributes;
-import org.eolang.jeo.representation.bytecode.BytecodeMaxs;
-import org.eolang.jeo.representation.bytecode.BytecodeMethod;
-import org.eolang.jeo.representation.bytecode.BytecodeMethodProperties;
-import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotation;
-import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotations;
+import org.eolang.jeo.representation.BytecodeRepresentation;
+import org.eolang.jeo.representation.XmirRepresentation;
 import org.eolang.jeo.representation.directives.Format;
 import org.eolang.jeo.representation.xmir.JcabiXmlDoc;
 import org.hamcrest.MatcherAssert;
@@ -36,30 +30,15 @@ import org.objectweb.asm.TypeReference;
  *
  * @since 0.15.0
  */
-final class DeclarationTypeAnnotationsTest {
-
-    /**
-     * Debug disassemble format.
-     */
-    private static final Format DEBUG = new Format(Format.MODE, "debug");
-
-    /**
-     * Runtime-visible type-use annotation descriptor.
-     */
-    private static final String MARKED = "Lexample/Marked;";
-
-    /**
-     * Runtime-invisible type-use annotation descriptor.
-     */
-    private static final String HIDDEN = "Lexample/Hidden;";
+final class BytecodeTypeAnnotationsTest {
 
     @Test
     void keepsClassFieldAndMethodTypeAnnotationsInDebugMode() {
-        final Bytecode original = new Bytecode(DeclarationTypeAnnotationsTest.annotatedClass());
+        final Bytecode original = new Bytecode(BytecodeTypeAnnotationsTest.annotatedClass());
         MatcherAssert.assertThat(
             "Declaration type annotations on classes, fields and methods must survive a debug round trip",
             new XmirRepresentation(
-                new BytecodeRepresentation(original).toXmir(DeclarationTypeAnnotationsTest.DEBUG)
+                new BytecodeRepresentation(original).toXmir(new Format(Format.MODE, "debug"))
             ).toBytecode().toString(),
             Matchers.equalTo(original.toString())
         );
@@ -67,7 +46,7 @@ final class DeclarationTypeAnnotationsTest {
 
     @Test
     void keepsClassFieldAndMethodTypeAnnotationsInShortMode() {
-        final Bytecode original = new Bytecode(DeclarationTypeAnnotationsTest.annotatedClass());
+        final Bytecode original = new Bytecode(BytecodeTypeAnnotationsTest.annotatedClass());
         MatcherAssert.assertThat(
             "Declaration type annotations on classes, fields and methods must survive a short round trip",
             new XmirRepresentation(
@@ -82,8 +61,8 @@ final class DeclarationTypeAnnotationsTest {
         MatcherAssert.assertThat(
             "XMIR must carry type-annotations children under the annotated class, field and method",
             new BytecodeRepresentation(
-                new Bytecode(DeclarationTypeAnnotationsTest.annotatedClass())
-            ).toXmir(DeclarationTypeAnnotationsTest.DEBUG).toString(),
+                new Bytecode(BytecodeTypeAnnotationsTest.annotatedClass())
+            ).toXmir(new Format(Format.MODE, "debug")).toString(),
             XhtmlMatchers.hasXPaths(
                 "//o[o[contains(@base, 'class')]]/o[@name='type-annotations']/o[starts-with(@name, 'type-annotation')]",
                 "//o[o[contains(@base, 'field')]]/o[@name='type-annotations']/o[starts-with(@name, 'type-annotation')]",
@@ -95,8 +74,8 @@ final class DeclarationTypeAnnotationsTest {
     @Test
     void validatesXmirAndBytecodeWithDeclarationTypeAnnotations() {
         final XML xmir = new BytecodeRepresentation(
-            new Bytecode(DeclarationTypeAnnotationsTest.annotatedClass())
-        ).toXmir(DeclarationTypeAnnotationsTest.DEBUG);
+            new Bytecode(BytecodeTypeAnnotationsTest.annotatedClass())
+        ).toXmir(new Format(Format.MODE, "debug"));
         Assertions.assertDoesNotThrow(
             () -> {
                 new JcabiXmlDoc(xmir).validate();
@@ -111,8 +90,8 @@ final class DeclarationTypeAnnotationsTest {
         MatcherAssert.assertThat(
             "Classes, fields and methods without type annotations must not emit empty type-annotations containers",
             new BytecodeRepresentation(
-                new Bytecode(DeclarationTypeAnnotationsTest.plainClass())
-            ).toXmir(DeclarationTypeAnnotationsTest.DEBUG).toString(),
+                new Bytecode(BytecodeTypeAnnotationsTest.plainClass())
+            ).toXmir(new Format(Format.MODE, "debug")).toString(),
             Matchers.not(XhtmlMatchers.hasXPath("//o[@name='type-annotations']"))
         );
     }
@@ -123,7 +102,7 @@ final class DeclarationTypeAnnotationsTest {
             new BytecodeTypeAnnotation(
                 TypeReference.newTypeReference(TypeReference.METHOD_RETURN).getValue(),
                 null,
-                DeclarationTypeAnnotationsTest.MARKED,
+                "Lexample/Marked;",
                 true,
                 Collections.emptyList()
             )
@@ -168,9 +147,9 @@ final class DeclarationTypeAnnotationsTest {
             "java/util/ArrayList",
             new String[] {"java/io/Serializable"}
         );
-        DeclarationTypeAnnotationsTest.annotateClass(writer);
-        DeclarationTypeAnnotationsTest.annotateFields(writer);
-        DeclarationTypeAnnotationsTest.annotateMethods(writer);
+        BytecodeTypeAnnotationsTest.annotateClass(writer);
+        BytecodeTypeAnnotationsTest.annotateFields(writer);
+        BytecodeTypeAnnotationsTest.annotateMethods(writer);
         writer.visitEnd();
         return writer.toByteArray();
     }
@@ -179,14 +158,14 @@ final class DeclarationTypeAnnotationsTest {
         final AnnotationVisitor supertype = writer.visitTypeAnnotation(
             TypeReference.newSuperTypeReference(-1).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         );
         supertype.visitEnd();
         final AnnotationVisitor arg = writer.visitTypeAnnotation(
             TypeReference.newSuperTypeReference(-1).getValue(),
             TypePath.fromString("0;"),
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         );
         arg.visit("value", "elem");
@@ -194,7 +173,7 @@ final class DeclarationTypeAnnotationsTest {
         final AnnotationVisitor iface = writer.visitTypeAnnotation(
             TypeReference.newSuperTypeReference(0).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.HIDDEN,
+            "Lexample/Hidden;",
             false
         );
         iface.visitEnd();
@@ -207,7 +186,7 @@ final class DeclarationTypeAnnotationsTest {
         first.visitTypeAnnotation(
             TypeReference.newTypeReference(TypeReference.FIELD).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         ).visitEnd();
         first.visitEnd();
@@ -221,7 +200,7 @@ final class DeclarationTypeAnnotationsTest {
         second.visitTypeAnnotation(
             TypeReference.newTypeReference(TypeReference.FIELD).getValue(),
             TypePath.fromString("0;"),
-            DeclarationTypeAnnotationsTest.HIDDEN,
+            "Lexample/Hidden;",
             false
         ).visitEnd();
         second.visitEnd();
@@ -238,19 +217,19 @@ final class DeclarationTypeAnnotationsTest {
         concrete.visitTypeAnnotation(
             TypeReference.newTypeReference(TypeReference.METHOD_RETURN).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         ).visitEnd();
         concrete.visitTypeAnnotation(
             TypeReference.newFormalParameterReference(0).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.HIDDEN,
+            "Lexample/Hidden;",
             false
         ).visitEnd();
         concrete.visitTypeAnnotation(
             TypeReference.newExceptionReference(0).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         ).visitEnd();
         concrete.visitCode();
@@ -268,13 +247,13 @@ final class DeclarationTypeAnnotationsTest {
         abs.visitTypeAnnotation(
             TypeReference.newTypeReference(TypeReference.METHOD_RETURN).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         ).visitEnd();
         abs.visitTypeAnnotation(
             TypeReference.newFormalParameterReference(0).getValue(),
             null,
-            DeclarationTypeAnnotationsTest.MARKED,
+            "Lexample/Marked;",
             true
         ).visitEnd();
         abs.visitEnd();
