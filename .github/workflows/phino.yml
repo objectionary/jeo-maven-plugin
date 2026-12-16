@@ -34,5 +34,5 @@ jobs:
             maven-
       - uses: objectionary/phino@91a44a25ea774862ad5e92e9a144bae2dcdaa413  # master
         with:
-          version: 0.0.171
+          version: 0.0.175
       - run: mvn clean install -ntp -D"skipTests" -D"invoker.test=phi-unphi" --errors --batch-mode
