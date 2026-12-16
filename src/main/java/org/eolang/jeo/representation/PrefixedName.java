@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
  * functionality to avoid naming conflicts with EO-reserved words. Names are prefixed with "j$"
  * to distinguish them from EO keywords.</p>
  *
- * <p>You can read more about the problem <a href="https://github.com/objectionary/jeo-maven-
- * plugin/issues/276">here</a></p>
+ * <p>You can read more about the problem
+ * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/276">here</a></p>
  *
  * @since 0.1.0
  */
