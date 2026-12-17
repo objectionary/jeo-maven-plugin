@@ -34,6 +34,11 @@ public final class Caching implements Transformation {
     private final String print;
 
     /**
+     * Callback invoked when a cached target is reused.
+     */
+    private final Runnable hit;
+
+    /**
      * Constructor.
      *
      * @param origin Original transformation to cache
@@ -49,8 +54,20 @@ public final class Caching implements Transformation {
      * @param fingerprint Options and version the target is produced with
      */
     Caching(final Transformation origin, final String fingerprint) {
+        this(origin, fingerprint, () -> { });
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param origin Original transformation to cache
+     * @param fingerprint Options and version the target is produced with
+     * @param hit Callback invoked when a cached target is reused
+     */
+    Caching(final Transformation origin, final String fingerprint, final Runnable hit) {
         this.origin = origin;
         this.print = fingerprint;
+        this.hit = hit;
     }
 
     @Override
@@ -83,6 +100,7 @@ public final class Caching implements Transformation {
         final byte[] result;
         final Path target = this.target();
         if (this.alreadyTransformed()) {
+            this.hit.run();
             Logger.info(
                 this,
                 "The file '%s' is already transformed to '%s'. Skipping.",
