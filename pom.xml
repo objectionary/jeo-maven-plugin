@@ -130,7 +130,11 @@
         </exclusion>
         <exclusion>
           <groupId>org.apache.opennlp</groupId>
-          <artifactId>opennlp-tools</artifactId>
+          <artifactId>opennlp-runtime</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.opennlp</groupId>
+          <artifactId>opennlp-ml-perceptron</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
