@@ -660,6 +660,11 @@
                 AssemblerTest attaches an appender to it to read the log.
                 -->
                 <exclude>dependencies:ch.qos.reload4j:reload4j</exclude>
+                <!--
+                'opennlp-tools' replaces Java 21-only lints NLP modules so tests
+                can continue to run on Java 17.
+                -->
+                <exclude>dependencies:org.apache.opennlp:opennlp-tools</exclude>
               </excludes>
             </configuration>
           </plugin>
