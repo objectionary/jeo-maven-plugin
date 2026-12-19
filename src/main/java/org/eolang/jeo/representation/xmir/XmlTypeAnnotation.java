@@ -6,6 +6,7 @@ package org.eolang.jeo.representation.xmir;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.eolang.jeo.representation.bytecode.AnnotationScope;
 import org.eolang.jeo.representation.bytecode.BytecodeAnnotationValue;
@@ -61,34 +62,47 @@ final class XmlTypeAnnotation {
         );
     }
 
-    // Scopes of the annotated local variable.
-    // A single scope without a start label borrows it from the enclosing
+    // Scopes of the annotated local variable. Every child named 'scope-N' is one
+    // scope. A single scope without a start label borrows it from the enclosing
     // context, a scope with a start label carries all three values.
     private List<AnnotationScope> scopes() {
-        final List<BytecodeLabel> starts = this.namedChildren("scope-start")
-            .stream()
-            .map(XmlTypeAnnotation::label)
-            .collect(Collectors.toList());
-        final List<BytecodeLabel> ends = this.namedChildren("scope-end")
-            .stream()
-            .map(XmlTypeAnnotation::label)
-            .collect(Collectors.toList());
-        final List<Integer> slots = this.namedChildren("scope-slot")
-            .stream()
-            .map(XmlTypeAnnotation::slot)
-            .collect(Collectors.toList());
         final List<AnnotationScope> result = new ArrayList<>(0);
-        if (starts.isEmpty() && !ends.isEmpty()) {
-            result.add(new AnnotationScope(null, ends.get(0), slots.get(0)));
-        }
-        for (int position = 0; position < starts.size(); ++position) {
-            result.add(
-                new AnnotationScope(
-                    starts.get(position), ends.get(position), slots.get(position)
-                )
-            );
-        }
+        this.node.children()
+            .filter(child -> child.attribute("name").map(XmlTypeAnnotation::isScope).orElse(false))
+            .map(XmlJeoObject::new)
+            .map(XmlTypeAnnotation::scope)
+            .forEach(result::add);
         return result;
+    }
+
+    private static boolean isScope(final String name) {
+        return name.startsWith("scope-");
+    }
+
+    private static AnnotationScope scope(final XmlJeoObject node) {
+        return new AnnotationScope(
+            XmlTypeAnnotation.named(node, "start").map(XmlTypeAnnotation::label).orElse(null),
+            XmlTypeAnnotation.label(
+                XmlTypeAnnotation.named(node, "end").orElseThrow(
+                    () -> new IllegalStateException(
+                        String.format("Expected 'end' in a scope of type annotation: %s", node)
+                    )
+                )
+            ),
+            XmlTypeAnnotation.slot(
+                XmlTypeAnnotation.named(node, "slot").orElseThrow(
+                    () -> new IllegalStateException(
+                        String.format("Expected 'slot' in a scope of type annotation: %s", node)
+                    )
+                )
+            )
+        );
+    }
+
+    private static Optional<XmlNode> named(final XmlJeoObject node, final String name) {
+        return node.children()
+            .filter(child -> name.equals(child.attribute("name").orElse("")))
+            .findFirst();
     }
 
     private static BytecodeLabel label(final XmlNode xml) {
@@ -97,12 +111,6 @@ final class XmlTypeAnnotation {
 
     private static int slot(final XmlNode xml) {
         return (int) new XmlValue(xml).object();
-    }
-
-    private List<XmlNode> namedChildren(final String name) {
-        return this.node.children()
-            .filter(child -> name.equals(child.attribute("name").orElse("")))
-            .collect(Collectors.toList());
     }
 
     private int ref() {
