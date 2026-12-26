@@ -34,6 +34,26 @@ final class XmlAttributeTest {
     }
 
     @Test
+    void keepsAnEmptyInnerName() throws ImpossibleModificationException {
+        final BytecodeAttribute expected = new InnerClass("name", "outer", "", 0);
+        MatcherAssert.assertThat(
+            "an empty inner name must stay empty, since index zero means an anonymous class",
+            new XmlAttribute(new Xembler(expected.directives(0, new Format())).xml()).attribute(),
+            Matchers.equalTo(expected)
+        );
+    }
+
+    @Test
+    void keepsAnAbsentInnerName() throws ImpossibleModificationException {
+        final BytecodeAttribute expected = new InnerClass("name", "outer", null, 0);
+        MatcherAssert.assertThat(
+            "an absent inner name must stay absent, since the class is anonymous",
+            new XmlAttribute(new Xembler(expected.directives(0, new Format())).xml()).attribute(),
+            Matchers.equalTo(expected)
+        );
+    }
+
+    @Test
     void refusesAnInnerClassWithNoAccessMask() throws ImpossibleModificationException {
         final String xml =
             new Xembler(
