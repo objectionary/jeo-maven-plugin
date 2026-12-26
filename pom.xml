@@ -128,7 +128,21 @@
           <groupId>org.cactoos</groupId>
           <artifactId>cactoos</artifactId>
         </exclusion>
+        <exclusion>
+          <groupId>org.apache.opennlp</groupId>
+          <artifactId>opennlp-runtime</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.opennlp</groupId>
+          <artifactId>opennlp-ml-perceptron</artifactId>
+        </exclusion>
       </exclusions>
+    </dependency>
+    <!-- Keep the Java 17 test matrix compatible with the lints NLP runtime. -->
+    <dependency>
+      <groupId>org.apache.opennlp</groupId>
+      <artifactId>opennlp-tools</artifactId>
+      <version>2.5.13</version>
     </dependency>
     <dependency>
       <groupId>org.cactoos</groupId>
@@ -646,6 +660,11 @@
                 AssemblerTest attaches an appender to it to read the log.
                 -->
                 <exclude>dependencies:ch.qos.reload4j:reload4j</exclude>
+                <!--
+                'opennlp-tools' replaces Java 21-only lints NLP modules so tests
+                can continue to run on Java 17.
+                -->
+                <exclude>dependencies:org.apache.opennlp:opennlp-tools</exclude>
               </excludes>
             </configuration>
           </plugin>
