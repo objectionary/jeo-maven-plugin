@@ -9,9 +9,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eolang.jeo.representation.Counter;
+import org.eolang.jeo.representation.directives.Fingerprint;
+import org.eolang.jeo.representation.directives.Format;
 
 /**
  * Assembler.
@@ -82,18 +85,24 @@ public final class Assembler {
     public void assemble() {
         final List<Path> files = new XmirFiles(this.input).all().collect(Collectors.toList());
         final Counter counter = new Counter(files.size());
-        final Stream<Path> all = new Summary(
-            "Assembling",
-            "assembled",
-            this.input.toString(),
-            this.output,
-            new ParallelTranslator(path -> this.assemble(path, counter), this.threads)
-        ).apply(files.stream());
-        all.forEach(this::log);
-        all.close();
+        final AtomicInteger cached = new AtomicInteger();
+        try (
+            Stream<Path> all = new Summary(
+                "Assembling",
+                "assembled",
+                this.input.toString(),
+                this.output,
+                new ParallelTranslator(
+                    path -> this.assemble(path, counter, cached), this.threads
+                ),
+                cached
+            ).apply(files.stream())
+        ) {
+            all.forEach(this::log);
+        }
     }
 
-    private Path assemble(final Path path, final Counter counter) {
+    private Path assemble(final Path path, final Counter counter, final AtomicInteger cached) {
         final Transformation trans = new Caching(
             new Logging(
                 "Assembling",
@@ -101,7 +110,9 @@ public final class Assembler {
                 new Informative(new Assembling(this.input, this.output, path)),
                 this.debug,
                 counter
-            )
+            ),
+            new Fingerprint(new Format()).toString(),
+            cached::incrementAndGet
         );
         trans.transform();
         return trans.target();
