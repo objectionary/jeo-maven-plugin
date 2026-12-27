@@ -4,10 +4,11 @@
 # yamllint disable rule:line-length
 architect:
   - volodya-lombrozo
+  - yegor256
 ec2:
   type: t2.2xlarge
 docker:
-  image: lombrozo/rultor-image-java:master
+  image: yegor256/java
 assets:
   settings.xml: yegor256/objectionary-secrets#settings.xml
   pubring.gpg: yegor256/objectionary-secrets#pubring.gpg
@@ -24,4 +25,4 @@ release:
     mvn -ntp versions:set "-DnewVersion=${tag}"
     git commit -am "${tag}"
     mvn clean install -ntp -Pqulice --errors --batch-mode -Dinvoker.skip -DskipITs
-    mvn clean deploy -ntp -Psonatype --errors --settings ../settings.xml -Dstyle.color=never
+    mvn clean deploy -ntp -Pobjectionary -Psonatype --errors --settings ../settings.xml -Dstyle.color=never

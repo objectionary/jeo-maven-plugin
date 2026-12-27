@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.RecordComponentVisitor;
 import org.objectweb.asm.TypePath;
@@ -67,6 +70,82 @@ final class BytecodeTypeAnnotationTest {
         Assertions.assertDoesNotThrow(
             () -> annotation.write(new RecordComponentVisitor(Opcodes.ASM9) { }),
             "A declined type annotation has no visitor to finish"
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("annotations")
+    void skipsDeclinedDeclarationVisitors(final BytecodeTypeAnnotation annotation) {
+        Assertions.assertDoesNotThrow(
+            () -> {
+                annotation.write(new ClassVisitor(Opcodes.ASM9) { });
+                annotation.write(new FieldVisitor(Opcodes.ASM9) { });
+                annotation.write(new MethodVisitor(Opcodes.ASM9) { });
+            },
+            "Declined class, field and method type annotation visitors must be skipped safely"
+        );
+    }
+
+    @Test
+    void finishesAcceptedDeclarationAnnotations() {
+        final List<String> events = new ArrayList<>(0);
+        final BytecodeTypeAnnotation annotation = new BytecodeTypeAnnotation(
+            TypeReference.newTypeReference(TypeReference.FIELD).getValue(),
+            null,
+            "LExample;",
+            true,
+            Collections.singletonList(new BytecodePlainAnnotationValue("name", "value"))
+        );
+        final AnnotationVisitor recorder = new AnnotationVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(final String name, final Object value) {
+                events.add("value");
+            }
+
+            @Override
+            public void visitEnd() {
+                events.add("end");
+            }
+        };
+        annotation.write(
+            new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public AnnotationVisitor visitTypeAnnotation(
+                    final int ref, final TypePath path, final String desc, final boolean visible
+                ) {
+                    events.add("class");
+                    return recorder;
+                }
+            }
+        );
+        annotation.write(
+            new FieldVisitor(Opcodes.ASM9) {
+                @Override
+                public AnnotationVisitor visitTypeAnnotation(
+                    final int ref, final TypePath path, final String desc, final boolean visible
+                ) {
+                    events.add("field");
+                    return recorder;
+                }
+            }
+        );
+        annotation.write(
+            new MethodVisitor(Opcodes.ASM9) {
+                @Override
+                public AnnotationVisitor visitTypeAnnotation(
+                    final int ref, final TypePath path, final String desc, final boolean visible
+                ) {
+                    events.add("method");
+                    return recorder;
+                }
+            }
+        );
+        MatcherAssert.assertThat(
+            "Each accepted declaration visitor must receive the annotation value and visitEnd",
+            events,
+            Matchers.contains(
+                "class", "value", "end", "field", "value", "end", "method", "value", "end"
+            )
         );
     }
 

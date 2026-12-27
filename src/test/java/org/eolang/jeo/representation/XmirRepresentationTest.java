@@ -235,7 +235,7 @@ final class XmirRepresentationTest {
      * into the bytecode representation and back.
      */
     @Test
-    @Disabled
+    @Disabled("Performance test disabled by default")
     void convertsToXmirAndBack() {
         final Bytecode before = new BytecodeObject(
             new BytecodeClass(XmirRepresentationTest.MATH)
