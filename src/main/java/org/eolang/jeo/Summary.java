@@ -48,6 +48,11 @@ public final class Summary implements Translator {
     private final Translator original;
 
     /**
+     * Number of files taken from the cache.
+     */
+    private final AtomicInteger cached;
+
+    /**
      * Constructor.
      *
      * @param process Process name (gerund form)
@@ -63,11 +68,33 @@ public final class Summary implements Translator {
         final Path output,
         final Translator original
     ) {
+        this(process, participle, input, output, original, new AtomicInteger());
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param process Process name (gerund form)
+     * @param participle Past participle of the process
+     * @param input Source directory path
+     * @param output Target directory path
+     * @param original Original translator to wrap with summary logging
+     * @param cached Number of files taken from the cache
+     */
+    Summary(
+        final String process,
+        final String participle,
+        final String input,
+        final Path output,
+        final Translator original,
+        final AtomicInteger cached
+    ) {
         this.process = process;
         this.participle = participle;
         this.input = input;
         this.output = output;
         this.original = original;
+        this.cached = cached;
     }
 
     @Override
@@ -83,13 +110,17 @@ public final class Summary implements Translator {
         final AtomicInteger counter = new AtomicInteger();
         return this.original.apply(representations)
             .peek(rep -> counter.incrementAndGet()).onClose(
-                () -> Logger.info(
-                    this,
-                    "Total %d files were %s in %[ms]s",
-                    counter.get(),
-                    this.participle,
-                    System.currentTimeMillis() - start
-                )
+                () -> {
+                    final int reused = this.cached.get();
+                    Logger.info(
+                        this,
+                        "Total %d files were %s and %d were taken from the cache in %[ms]s",
+                        counter.get() - reused,
+                        this.participle,
+                        reused,
+                        System.currentTimeMillis() - start
+                    );
+                }
             );
     }
 }

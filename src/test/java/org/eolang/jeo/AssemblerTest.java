@@ -58,6 +58,42 @@ final class AssemblerTest {
     }
 
     @Test
+    void reportsCachedFilesSeparatelyInSummary(@TempDir final Path temp) throws Exception {
+        final Path classes = temp.resolve("classes");
+        Files.createDirectories(classes);
+        Files.write(
+            classes.resolve("MethodByte.class"),
+            new BytesOf(new ResourceOf("MethodByte.class")).asBytes()
+        );
+        final Path xmir = temp.resolve("xmir");
+        new Disassembler(classes, xmir).disassemble();
+        final Path output = temp.resolve("output");
+        new Assembler(xmir, output, false).assemble();
+        final StringWriter logs = new StringWriter();
+        final Appender appender = new WriterAppender(new SimpleLayout(), logs);
+        final Logger sumlog = Logger.getLogger(Summary.class);
+        sumlog.addAppender(appender);
+        try {
+            new Disassembler(classes, xmir).disassemble();
+            new Assembler(xmir, output, false).assemble();
+        } finally {
+            sumlog.removeAppender(appender);
+        }
+        MatcherAssert.assertThat(
+            "Summary must report cached files separately for disassembly and assembly",
+            logs.toString(),
+            Matchers.allOf(
+                Matchers.containsString(
+                    "Total 0 files were disassembled and 1 were taken from the cache"
+                ),
+                Matchers.containsString(
+                    "Total 0 files were assembled and 1 were taken from the cache"
+                )
+            )
+        );
+    }
+
+    @Test
     void logsSummaryEvenWhenLoggingFails(@TempDir final Path temp) throws Exception {
         final Path classes = temp.resolve("classes");
         Files.createDirectories(classes);
