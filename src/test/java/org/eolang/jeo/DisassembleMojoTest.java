@@ -10,6 +10,8 @@ import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Test case for {@link DisassembleMojo}.
@@ -29,6 +31,26 @@ final class DisassembleMojoTest {
             "An unknown mode must be rejected as a configuration error before disassembling",
             Assertions.assertThrows(MojoExecutionException.class, mojo::execute).getMessage(),
             Matchers.containsString("Unknown disassemble mode: Debag")
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"yesterday", "2026-01-01", "2026-01-01T03:30:15"})
+    @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+    void rejectsInvalidTimestampBeforeAnyWork(final String value) throws Exception {
+        final DisassembleMojo mojo = new DisassembleMojo();
+        final Field mode = DisassembleMojo.class.getDeclaredField("mode");
+        mode.setAccessible(true);
+        mode.set(mojo, "debug");
+        final Field stamp = DisassembleMojo.class.getDeclaredField("timestamp");
+        stamp.setAccessible(true);
+        stamp.set(mojo, value);
+        MatcherAssert.assertThat(
+            "An invalid timestamp must identify the Maven option and its value before reading classes",
+            Assertions.assertThrows(MojoExecutionException.class, mojo::execute).getMessage(),
+            Matchers.allOf(
+                Matchers.containsString("jeo.disassemble.timestamp"), Matchers.containsString(value)
+            )
         );
     }
 

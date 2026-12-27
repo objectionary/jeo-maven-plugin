@@ -9,6 +9,7 @@ import org.eolang.jeo.representation.PrefixedName;
 import org.eolang.jeo.representation.bytecode.BytecodeAnnotations;
 import org.eolang.jeo.representation.bytecode.BytecodeAttributes;
 import org.eolang.jeo.representation.bytecode.BytecodeField;
+import org.eolang.jeo.representation.bytecode.BytecodeTypeAnnotations;
 import org.eolang.jeo.representation.directives.JeoFqn;
 
 /**
@@ -59,6 +60,7 @@ public final class XmlField {
             this.value(),
             this.access(),
             this.annotations().map(XmlAnnotations::bytecode).orElse(new BytecodeAnnotations()),
+            this.types(),
             this.attributes()
         );
     }
@@ -115,6 +117,15 @@ public final class XmlField {
             .filter(object -> name.equals(object.name()))
             .findFirst()
             .map(XmlAnnotations::new);
+    }
+
+    private BytecodeTypeAnnotations types() {
+        return this.node.children()
+            .filter(child -> "type-annotations".equals(child.attribute("name").orElse("")))
+            .findFirst()
+            .map(XmlTypeAnnotations::new)
+            .map(XmlTypeAnnotations::bytecode)
+            .orElseGet(BytecodeTypeAnnotations::new);
     }
 
     private BytecodeAttributes attributes() {
