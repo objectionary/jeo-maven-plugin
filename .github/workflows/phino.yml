@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
           java-version: 21
@@ -32,7 +32,7 @@ jobs:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             maven-
-      - uses: objectionary/phino@99a6fd53e0d0bb532b0ad7dcb6c692c1f617fbab  # master
+      - uses: objectionary/phino@dca274d5e2fbd1cccb29338cdf797037b2f8855a  # master
         with:
-          version: 0.0.156
+          version: 0.0.175
       - run: mvn clean install -ntp -D"skipTests" -D"invoker.test=phi-unphi" --errors --batch-mode

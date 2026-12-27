@@ -7,9 +7,11 @@ package org.eolang.jeo;
 import com.jcabi.log.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eolang.jeo.representation.Counter;
@@ -126,13 +128,17 @@ public final class Disassembler {
     public void disassemble() {
         final List<Path> paths = this.classes.all().collect(Collectors.toList());
         final Counter counter = new Counter(paths.size());
+        final AtomicInteger cached = new AtomicInteger();
         try (
             Stream<Path> stream = new Summary(
                 "Disassembling",
                 "disassembled",
                 this.classes.toString(),
                 this.target,
-                new ParallelTranslator(path -> this.disassemble(path, counter), this.threads)
+                new ParallelTranslator(
+                    path -> this.disassemble(path, counter, cached), this.threads
+                ),
+                cached
             ).apply(paths.stream())
         ) {
             this.clean(
@@ -145,17 +151,24 @@ public final class Disassembler {
 
     private void clean(final Set<Path> produced) {
         if (Files.isDirectory(this.target)) {
-            try (Stream<Path> all = Files.walk(this.target)) {
-                final List<Path> stale = all
-                    .filter(path -> path.getFileName().toString().endsWith(".xmir"))
-                    .filter(path -> !produced.contains(path.toAbsolutePath().normalize()))
-                    .collect(Collectors.toList());
-                for (final Path path : stale) {
-                    Files.delete(path);
-                    Files.deleteIfExists(
-                        path.resolveSibling(String.format("%s.jeo-cache", path.getFileName()))
-                    );
-                    Logger.info(this, "Removed %[file]s, since it has no class anymore", path);
+            try {
+                final Path root = this.target.toRealPath();
+                final Path logical = this.target.toAbsolutePath().normalize();
+                try (Stream<Path> all = Files.walk(root)) {
+                    final List<Path> stale = all
+                        .filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
+                        .filter(path -> path.getFileName().toString().endsWith(".xmir"))
+                        .filter(path -> this.isStale(root, logical, path, produced))
+                        .collect(Collectors.toList());
+                    for (final Path path : stale) {
+                        Files.delete(path);
+                        Files.deleteIfExists(
+                            path.resolveSibling(String.format("%s.jeo-cache", path.getFileName()))
+                        );
+                        Logger.info(
+                            this, "Removed %[file]s, since it has no class anymore", path
+                        );
+                    }
                 }
             } catch (final IOException exception) {
                 throw new IllegalStateException(
@@ -166,7 +179,29 @@ public final class Disassembler {
         }
     }
 
-    private Path disassemble(final Path path, final Counter counter) {
+    private boolean isStale(
+        final Path root,
+        final Path logical,
+        final Path path,
+        final Set<Path> produced
+    ) {
+        final Path resolved = logical.resolve(root.relativize(path)).normalize();
+        return !produced.contains(resolved) && !Files.exists(this.classOf(resolved));
+    }
+
+    private Path classOf(final Path xmir) {
+        final String relative = this.target.toAbsolutePath().normalize()
+            .relativize(xmir.toAbsolutePath().normalize())
+            .toString();
+        return this.classes.root().resolve(
+            String.format(
+                "%s.class",
+                relative.substring(0, relative.length() - ".xmir".length())
+            )
+        );
+    }
+
+    private Path disassemble(final Path path, final Counter counter, final AtomicInteger cached) {
         final Transformation trans = new Caching(
             new Logging(
                 "Disassembling",
@@ -177,7 +212,8 @@ public final class Disassembler {
                 this.debug,
                 counter
             ),
-            new Fingerprint(this.params).toString()
+            new Fingerprint(this.params).toString(),
+            cached::incrementAndGet
         );
         trans.transform();
         return trans.target();

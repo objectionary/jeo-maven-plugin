@@ -2,6 +2,7 @@
 
 [![logo](https://www.objectionary.com/cactus-100.svg)](https://www.objectionary.com)
 
+[![mvn](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml/badge.svg)](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/org.eolang/jeo-maven-plugin.svg)](https://maven-badges.herokuapp.com/maven-central/org.eolang/jeo-maven-plugin)
 [![Javadoc](https://www.javadoc.io/badge/org.eolang/jeo-maven-plugin.svg)](https://www.javadoc.io/doc/org.eolang/jeo-maven-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.txt)
@@ -17,10 +18,12 @@ The plugin also provides the ability to assemble EO back into Java bytecode.
 
 ## How to use
 
-You need at least **Maven 3.1+** and **Java 11+** to run the plugin.
-(Actually, the plugin requires **Java 8+**, but since the main
-dependency [eo](https://github.com/objectionary/eo) requires **Java 11**,
-we are obligated to use it as well.)
+You need at least **Maven 3.1+** and **Java 21+** to run the plugin.
+(Actually, the plugin requires **Java 8+**, but since its dependencies
+[eo](https://github.com/objectionary/eo) and
+[lints](https://github.com/objectionary/lints) require **Java 17** and
+**Java 21** respectively (the OpenNLP models used by lints are compiled
+for Java 21), we are obligated to use Java 21 as well.)
 
 The plugin can convert compiled `.class` files into EO by using
 the `disassemble` goal.
@@ -42,8 +45,9 @@ More details about plugin usage can be found in our
 
 ## Invoke the plugin from the command line
 
-You can run the plugin directly from the command line using the following
-commands:
+If your project's `pom.xml` declares `org.eolang:jeo-maven-plugin` (or your
+Maven `settings.xml` defines `<pluginGroup>org.eolang</pluginGroup>`), you
+can run the plugin directly with the `jeo` prefix:
 
 ```bash
 mvn jeo:disassemble
@@ -53,6 +57,20 @@ or
 
 ```bash
 mvn jeo:assemble
+```
+
+Without either setting, Maven cannot resolve the `jeo` prefix on its own; use
+the full `groupId:artifactId:version:goal` coordinates instead (see also
+[Run Without a POM File](#run-without-a-pom-file)):
+
+```bash
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble
+```
+
+or
+
+```bash
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble
 ```
 
 ## Invoke the plugin from the Maven lifecycle
@@ -67,7 +85,7 @@ configuration to your `pom.xml` file:
     <plugin>
       <groupId>org.eolang</groupId>
       <artifactId>jeo-maven-plugin</artifactId>
-      <version>0.15.2</version>
+      <version>0.16.0</version>
       <executions>
         <execution>
           <id>bytecode-to-eo</id>
@@ -103,6 +121,45 @@ the `short` option.
 
 This option will exclude line numbers and local variable names,
 together with their corresponding labels. The default mode is `debug`.
+
+### Tune the generated XMIR
+
+The `disassemble` goal accepts several parameters that change the
+generated XMIR:
+
+* `mode` (`debug` by default) — `short` excludes debug
+  information (line numbers, local variable names, and labels),
+  `debug` keeps it.
+* `omitListings` (`true` by default) — when set to `false`, the
+  generated XMIR contains a `<listing>` element with the textual
+  representation of the bytecode.
+* `omitComments` (`true` by default) — when set to `false`, the
+  generated XMIR contains explanatory comments.
+* `timestamp` fixes the XMIR creation time to an ISO-8601 instant, such as
+  `2026-01-01T00:00:00Z`. Set it with `-Djeo.disassemble.timestamp=...`.
+  When omitted, each new document records its creation time in UTC.
+* `prettyXmir` (`true` by default) — when set to `false`, the
+  generated XMIR is not pretty-printed.
+* `modifiers` (`false` by default) — when set to `true`, class and
+  method modifiers are emitted as explicit objects in the XMIR.
+* `includes` / `excludes` — glob patterns that filter the class
+  files to disassemble.
+* `threads` (`0` by default) — the number of threads for parallel
+  disassembling. `0` means automatic (the number of available
+  processors); a positive value uses exactly that many threads; a
+  negative value fails the build.
+* `disabled` (`false` by default) — when set to `true`, the goal
+  does nothing.
+
+For example, to keep listings and comments in the generated XMIR:
+
+```xml
+
+<configuration>
+  <omitListings>false</omitListings>
+  <omitComments>false</omitComments>
+</configuration>
+```
 
 ### Disable bytecode verification
 
@@ -168,7 +225,7 @@ You can run the plugin in a project that does not contain a `pom.xml` file.
 For example, to disassemble compiled classes, use:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.2:disassemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble \
   -Djeo.disassemble.sourcesDir=input \
   -Djeo.disassemble.outputDir=xmir
 ```
@@ -179,7 +236,7 @@ in [DisassembleMojo.java](src/main/java/org/eolang/jeo/DisassembleMojo.java).
 Similarly, you can run the `assemble` goal:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.2:assemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble \
     -Djeo.assemble.sourcesDir=xmir \
     -Djeo.assemble.outputDir=output
 ```
@@ -543,6 +600,40 @@ Below is the full list of these objects, grouped by category:
   Represents a Java method handle.
 * **`jeo.frame`**
   Represents a stack frame.
+* **`jeo.line-number`**
+  Represents a source line number.
+
+### Class Attributes
+
+* **`jeo.source-file`**
+  Represents the source file name of a class.
+* **`jeo.enclosing-method`**
+  Represents the enclosing method of a local or anonymous class.
+* **`jeo.nest-host`**
+  Represents the nest host of a class.
+* **`jeo.nest-members`**
+  Represents the nest members of a class.
+* **`jeo.permitted-subclasses`**
+  Represents the permitted subclasses of a sealed class.
+* **`jeo.record-component`**
+  Represents a single record component.
+* **`jeo.record-components`**
+  Represents the list of record components.
+* **`jeo.unknown-attribute`**
+  Represents an attribute the plugin does not understand.
+
+### Modules
+
+* **`jeo.module`**
+  Represents a Java module (from a `module-info` class).
+* **`jeo.required`**
+  Represents a required module.
+* **`jeo.exported`**
+  Represents an exported package.
+* **`jeo.opened`**
+  Represents an opened package.
+* **`jeo.provided`**
+  Represents a provided service.
 
 ## How to Build the Plugin
 
@@ -597,4 +688,4 @@ It might take significantly more time to build,
 but it will ensure that all transformations are correct and aligned with
 the XMIR specification.
 
-You will need [Maven 3.3+](https://maven.apache.org) and Java 11+ installed.
+You will need [Maven 3.3+](https://maven.apache.org) and Java 21+ installed.

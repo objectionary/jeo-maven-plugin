@@ -4,11 +4,14 @@
  */
 package org.eolang.jeo.representation.directives;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 import org.eolang.jeo.representation.PrefixedName;
 import org.objectweb.asm.Opcodes;
 import org.xembly.Directive;
+import org.xembly.Directives;
 
 /**
  * Field directives.
@@ -65,6 +68,11 @@ public final class DirectivesField implements Iterable<Directive> {
      * Annotations.
      */
     private final DirectivesAnnotations annotations;
+
+    /**
+     * Type annotations.
+     */
+    private final DirectivesTypeAnnotations types;
 
     /**
      * Custom attributes.
@@ -177,6 +185,43 @@ public final class DirectivesField implements Iterable<Directive> {
         final DirectivesAnnotations annotations,
         final DirectivesAttributes attributes
     ) {
+        this(
+            format,
+            access,
+            name,
+            descriptor,
+            signature,
+            value,
+            annotations,
+            new DirectivesTypeAnnotations(),
+            attributes
+        );
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param format Format
+     * @param access Access modifiers
+     * @param name Name
+     * @param descriptor Descriptor
+     * @param signature Signature
+     * @param value Initial value
+     * @param annotations Annotations
+     * @param types Type annotations
+     * @param attributes Custom attributes
+     */
+    public DirectivesField(
+        final Format format,
+        final int access,
+        final String name,
+        final String descriptor,
+        final String signature,
+        final Object value,
+        final DirectivesAnnotations annotations,
+        final DirectivesTypeAnnotations types,
+        final DirectivesAttributes attributes
+    ) {
         this.format = format;
         this.access = access;
         this.name = name;
@@ -184,25 +229,54 @@ public final class DirectivesField implements Iterable<Directive> {
         this.signature = signature;
         this.value = value;
         this.annotations = annotations;
+        this.types = types;
         this.attributes = attributes;
     }
 
     @Override
     public Iterator<Directive> iterator() {
+        final List<Directives> inner = new ArrayList<>(9);
+        inner.add(
+            new Directives(
+                new DirectivesValue(this.format, DirectivesField.title("access"), this.access)
+            )
+        );
+        if (this.format.modifiers()) {
+            inner.add(new Directives(new DirectivesFieldModifiers(this.format, this.access)));
+        }
+        inner.add(
+            new Directives(
+                new DirectivesValue(this.format, DirectivesField.title("name"), this.name)
+            )
+        );
+        inner.add(
+            new Directives(
+                new DirectivesValue(
+                    this.format, DirectivesField.title("descriptor"), this.descriptor()
+                )
+            )
+        );
+        inner.add(
+            new Directives(
+                new DirectivesValue(
+                    this.format, DirectivesField.title("signature"), this.signature()
+                )
+            )
+        );
+        inner.add(
+            new Directives(
+                new DirectivesValue(this.format, DirectivesField.title("value"), this.value)
+            )
+        );
+        inner.add(new Directives(this.annotations));
+        if (!this.types.isEmpty()) {
+            inner.add(new Directives(this.types));
+        }
+        inner.add(new Directives(this.attributes));
         return new DirectivesJeoObject(
             "field",
             new PrefixedName(this.name).encode(),
-            new DirectivesValue(this.format, DirectivesField.title("access"), this.access),
-            new DirectivesValue(this.format, DirectivesField.title("name"), this.name),
-            new DirectivesValue(
-                this.format, DirectivesField.title("descriptor"), this.descriptor()
-            ),
-            new DirectivesValue(
-                this.format, DirectivesField.title("signature"), this.signature()
-            ),
-            new DirectivesValue(this.format, DirectivesField.title("value"), this.value),
-            this.annotations,
-            this.attributes
+            inner
         ).iterator();
     }
 
@@ -218,7 +292,8 @@ public final class DirectivesField implements Iterable<Directive> {
                 && Objects.equals(this.descriptor(), field.descriptor())
                 && Objects.equals(this.signature(), field.signature())
                 && Objects.equals(this.value, field.value)
-                && Objects.equals(this.annotations, field.annotations);
+                && Objects.equals(this.annotations, field.annotations)
+                && Objects.equals(this.types, field.types);
         } else {
             result = false;
         }
@@ -229,16 +304,16 @@ public final class DirectivesField implements Iterable<Directive> {
     public int hashCode() {
         return Objects.hash(
             this.access, this.name, this.descriptor(), this.signature(),
-            this.value, this.annotations
+            this.value, this.annotations, this.types
         );
     }
 
     @Override
     public String toString() {
         return String.format(
-            "DirectivesField(access=%d, name=%s, descriptor=%s, signature=%s, value=%s, annotations=%s)",
+            "DirectivesField(access=%d, name=%s, descriptor=%s, signature=%s, value=%s, annotations=%s, types=%s)",
             this.access, this.name, this.descriptor(), this.signature(),
-            this.value, this.annotations
+            this.value, this.annotations, this.types
         );
     }
 

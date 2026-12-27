@@ -6,6 +6,7 @@ package org.eolang.jeo;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -18,6 +19,7 @@ import org.eolang.jeo.representation.directives.Format;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -86,7 +88,8 @@ final class XmirFilesTest {
     void failsIfFolderDoesNotExist(@TempDir final Path temp) {
         Assertions.assertThrows(
             IllegalStateException.class,
-            () -> new XmirFiles(temp.resolve("missing")).all()
+            () -> new XmirFiles(temp.resolve("missing")).all(),
+            "XmirFiles did not fail on a missing folder"
         );
     }
 
@@ -183,9 +186,86 @@ final class XmirFilesTest {
                 IllegalArgumentException.class,
                 () -> new XmirFiles(temp).verify()
             ).getMessage(),
-            Matchers.containsString(
-                "1 error(s) in XML document"
+            Matchers.allOf(
+                Matchers.containsString("MethodByte.xmir"),
+                Matchers.containsString("1 error(s) in XML document")
             )
         );
+    }
+
+    @Test
+    void reportsFilePathWithoutWholeDocumentWhenLintsFail(@TempDir final Path temp)
+        throws IOException {
+        final Path broken = temp.resolve("Ops.xmir");
+        Files.write(
+            broken,
+            new BytecodeObject(new BytecodeClass("org.jeo.Ops"))
+                .xml()
+                .toString()
+                .replace("name=\"access\"", "name=\"version\"")
+                .replace("name='access'", "name='version'")
+                .getBytes(StandardCharsets.UTF_8)
+        );
+        MatcherAssert.assertThat(
+            "Failure message should name the XMIR file and defect without dumping XML",
+            Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> new XmirFiles(temp).verify(),
+                "XmirFiles.verify() should fail on lint defects"
+            ).getMessage(),
+            Matchers.allOf(
+                Matchers.containsString(broken.toString()),
+                Matchers.containsString("validate-attribute-names"),
+                Matchers.not(Matchers.containsString("<?xml")),
+                Matchers.not(Matchers.containsString("<object"))
+            )
+        );
+    }
+
+    @Test
+    void retrievesObjectsFromSymlinkedDirectory(@TempDir final Path temp) throws IOException {
+        final Path target = temp.resolve("target");
+        Files.createDirectories(target);
+        Files.write(
+            target.resolve("First.xmir"),
+            new BytecodeObject(new BytecodeClass("org.jeo.First"))
+                .xml()
+                .toString()
+                .getBytes(StandardCharsets.UTF_8)
+        );
+        final Path linked = temp.resolve("linked");
+        XmirFilesTest.symlink(linked, target);
+        MatcherAssert.assertThat(
+            "XmirFiles should read XMIR files through a symlinked directory",
+            new XmirFiles(linked).all().collect(Collectors.toList()),
+            Matchers.hasSize(1)
+        );
+    }
+
+    @Test
+    void verifiesXmirFilesInSymlinkedDirectory(@TempDir final Path temp) throws IOException {
+        final Path target = temp.resolve("target");
+        Files.createDirectories(target);
+        Files.write(
+            target.resolve("MethodByte.xmir"),
+            new BytecodeRepresentation(new ResourceOf("MethodByte.class"))
+                .toXmir()
+                .toString()
+                .getBytes(StandardCharsets.UTF_8)
+        );
+        final Path linked = temp.resolve("linked");
+        XmirFilesTest.symlink(linked, target);
+        Assertions.assertDoesNotThrow(
+            () -> new XmirFiles(linked).verify(),
+            "XmirFiles.verify() should verify XMIR files inside a symlinked directory"
+        );
+    }
+
+    private static void symlink(final Path link, final Path target) throws IOException {
+        try {
+            Files.createSymbolicLink(link, target);
+        } catch (final FileSystemException exception) {
+            Assumptions.assumeTrue(false, exception.getMessage());
+        }
     }
 }
