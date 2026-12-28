@@ -76,11 +76,16 @@ final class DirectivesMetasTest {
     }
 
     @Test
-    void createsDirectivesWithVersion() {
+    void createsOnlyPackageMeta() {
         MatcherAssert.assertThat(
-            "We expect that <metas>/<version> will be created",
+            "We expect that only the <metas>/<package> meta is created, without redundant 'home', 'spdx' and 'version' metas",
             new Xembler(new DirectivesMetas(new ClassName("WithVersion"))).xmlQuietly(),
-            XhtmlMatchers.hasXPath("/metas/meta[head[text()='version']]")
+            Matchers.allOf(
+                XhtmlMatchers.hasXPath("/metas/meta[head[text()='package']]"),
+                Matchers.not(XhtmlMatchers.hasXPath("/metas/meta[head[text()='home']]")),
+                Matchers.not(XhtmlMatchers.hasXPath("/metas/meta[head[text()='spdx']]")),
+                Matchers.not(XhtmlMatchers.hasXPath("/metas/meta[head[text()='version']]"))
+            )
         );
     }
 }

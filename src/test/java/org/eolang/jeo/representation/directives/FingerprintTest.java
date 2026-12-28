@@ -28,6 +28,19 @@ final class FingerprintTest {
     }
 
     @Test
+    void differsWhenTheBuildInstantChanges() {
+        MatcherAssert.assertThat(
+            "changing the timestamp must invalidate the cached XMIR",
+            new Fingerprint(new Format(Format.TIMESTAMP, "2026-01-01T00:00:00Z")).toString(),
+            Matchers.not(
+                Matchers.equalTo(
+                    new Fingerprint(new Format(Format.TIMESTAMP, "2026-01-02T00:00:00Z")).toString()
+                )
+            )
+        );
+    }
+
+    @Test
     void repeatsItselfForTheSameOptions() {
         MatcherAssert.assertThat(
             "the same options must give the same fingerprint",

@@ -2,6 +2,7 @@
 
 [![logo](https://www.objectionary.com/cactus-100.svg)](https://www.objectionary.com)
 
+[![mvn](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml/badge.svg)](https://github.com/objectionary/jeo-maven-plugin/actions/workflows/maven.test.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/org.eolang/jeo-maven-plugin.svg)](https://maven-badges.herokuapp.com/maven-central/org.eolang/jeo-maven-plugin)
 [![Javadoc](https://www.javadoc.io/badge/org.eolang/jeo-maven-plugin.svg)](https://www.javadoc.io/doc/org.eolang/jeo-maven-plugin)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.txt)
@@ -17,10 +18,12 @@ The plugin also provides the ability to assemble EO back into Java bytecode.
 
 ## How to use
 
-You need at least **Maven 3.1+** and **Java 11+** to run the plugin.
-(Actually, the plugin requires **Java 8+**, but since the main
-dependency [eo](https://github.com/objectionary/eo) requires **Java 11**,
-we are obligated to use it as well.)
+You need at least **Maven 3.1+** and **Java 21+** to run the plugin.
+(Actually, the plugin requires **Java 8+**, but since its dependencies
+[eo](https://github.com/objectionary/eo) and
+[lints](https://github.com/objectionary/lints) require **Java 17** and
+**Java 21** respectively (the OpenNLP models used by lints are compiled
+for Java 21), we are obligated to use Java 21 as well.)
 
 The plugin can convert compiled `.class` files into EO by using
 the `disassemble` goal.
@@ -61,13 +64,13 @@ the full `groupId:artifactId:version:goal` coordinates instead (see also
 [Run Without a POM File](#run-without-a-pom-file)):
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:disassemble
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble
 ```
 
 or
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:assemble
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble
 ```
 
 ## Invoke the plugin from the Maven lifecycle
@@ -82,7 +85,7 @@ configuration to your `pom.xml` file:
     <plugin>
       <groupId>org.eolang</groupId>
       <artifactId>jeo-maven-plugin</artifactId>
-      <version>0.15.3</version>
+      <version>0.16.0</version>
       <executions>
         <execution>
           <id>bytecode-to-eo</id>
@@ -132,6 +135,9 @@ generated XMIR:
   representation of the bytecode.
 * `omitComments` (`true` by default) — when set to `false`, the
   generated XMIR contains explanatory comments.
+* `timestamp` fixes the XMIR creation time to an ISO-8601 instant, such as
+  `2026-01-01T00:00:00Z`. Set it with `-Djeo.disassemble.timestamp=...`.
+  When omitted, each new document records its creation time in UTC.
 * `prettyXmir` (`true` by default) — when set to `false`, the
   generated XMIR is not pretty-printed.
 * `modifiers` (`false` by default) — when set to `true`, class and
@@ -219,7 +225,7 @@ You can run the plugin in a project that does not contain a `pom.xml` file.
 For example, to disassemble compiled classes, use:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:disassemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:disassemble \
   -Djeo.disassemble.sourcesDir=input \
   -Djeo.disassemble.outputDir=xmir
 ```
@@ -230,7 +236,7 @@ in [DisassembleMojo.java](src/main/java/org/eolang/jeo/DisassembleMojo.java).
 Similarly, you can run the `assemble` goal:
 
 ```bash
-mvn org.eolang:jeo-maven-plugin:0.15.3:assemble \
+mvn org.eolang:jeo-maven-plugin:0.16.0:assemble \
     -Djeo.assemble.sourcesDir=xmir \
     -Djeo.assemble.outputDir=output
 ```
@@ -724,4 +730,4 @@ It might take significantly more time to build,
 but it will ensure that all transformations are correct and aligned with
 the XMIR specification.
 
-You will need [Maven 3.3+](https://maven.apache.org) and Java 11+ installed.
+You will need [Maven 3.3+](https://maven.apache.org) and Java 21+ installed.

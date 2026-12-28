@@ -5,8 +5,15 @@
 package org.eolang.jeo.representation;
 
 import com.jcabi.matchers.XhtmlMatchers;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import org.cactoos.bytes.BytesOf;
 import org.cactoos.io.ResourceOf;
 import org.eolang.jeo.VerifiedBytecode;
@@ -17,6 +24,7 @@ import org.eolang.jeo.representation.bytecode.Bytecode;
 import org.eolang.jeo.representation.bytecode.BytecodeUnknownAttribute;
 import org.eolang.jeo.representation.bytecode.EoCodec;
 import org.eolang.jeo.representation.directives.DirectivesValue;
+import org.eolang.jeo.representation.directives.EoFqn;
 import org.eolang.jeo.representation.directives.Format;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -29,7 +37,10 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TryCatchBlockNode;
 
 /**
  * Test cases for {@link BytecodeRepresentation}.
@@ -51,6 +62,13 @@ final class BytecodeRepresentationTest {
      */
     @SuppressWarnings("JTCOP.RuleProhibitStaticFields")
     private static final Format DEBUG = new Format(Format.MODE, "debug");
+
+    /**
+     * XPath of type annotations nested in a local variable table entry.
+     */
+    @SuppressWarnings("JTCOP.RuleProhibitStaticFields")
+    private static final String VARIABLE_TYPES =
+        "//o[o[contains(@base, 'local-variable')]]/o[@name='type-annotations']";
 
     @ParameterizedTest
     @ValueSource(strings = {"count", "Φξ"})
@@ -152,6 +170,24 @@ final class BytecodeRepresentationTest {
     }
 
     @Test
+    void preservesListingLinesWhenPrettyIsEnabled() {
+        final BytecodeRepresentation repr = new BytecodeRepresentation(
+            new ResourceOf(BytecodeRepresentationTest.METHOD_BYTE)
+        );
+        MatcherAssert.assertThat(
+            "Pretty XMIR must keep the exact multi-line <listing> text produced without pretty printing",
+            repr.toXmir(new Format(Format.WITH_LISTING, true, Format.PRETTY, true))
+                .xpath("/object/listing/text()")
+                .get(0),
+            Matchers.equalTo(
+                repr.toXmir(new Format(Format.WITH_LISTING, true, Format.PRETTY, false))
+                    .xpath("/object/listing/text()")
+                    .get(0)
+            )
+        );
+    }
+
+    @Test
     void parsesBytecode() {
         MatcherAssert.assertThat(
             "The simplest class should contain the object with MethodByte name",
@@ -176,12 +212,40 @@ final class BytecodeRepresentationTest {
         );
     }
 
+    @Test
+    void doesNotWriteMillisecondsIntoXmir() {
+        MatcherAssert.assertThat(
+            "XMIR must not contain the build telemetry 'ms' attribute",
+            new BytecodeRepresentation(
+                new ResourceOf(BytecodeRepresentationTest.METHOD_BYTE)
+            ).toXmir().toString(),
+            Matchers.not(XhtmlMatchers.hasXPath("/object/@ms"))
+        );
+    }
+
+    @Test
+    void producesIdenticalXmirOnConsecutiveDisassemblies() {
+        MatcherAssert.assertThat(
+            "Consecutive disassemblies must produce identical XMIR except the 'time' attribute",
+            new BytecodeRepresentation(
+                new ResourceOf(BytecodeRepresentationTest.METHOD_BYTE)
+            ).toEO(BytecodeRepresentationTest.DEBUG)
+                .replaceAll(" time=\"[^\"]+\"", ""),
+            Matchers.equalTo(
+                new BytecodeRepresentation(
+                    new ResourceOf(BytecodeRepresentationTest.METHOD_BYTE)
+                ).toEO(BytecodeRepresentationTest.DEBUG)
+                    .replaceAll(" time=\"[^\"]+\"", "")
+            )
+        );
+    }
+
     /**
      * This test was added to mitigate the issue:
      * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1160">Issue #1160</a>.
      */
     @Test
-    void generatesXmlWithFormationsThatCIncludeObjectsWithNames() {
+    void generatesXmlWithFormationsThatIncludeObjectsWithNames() {
         MatcherAssert.assertThat(
             "A formation must only include objects with names.",
             new BytecodeRepresentation(
@@ -210,7 +274,7 @@ final class BytecodeRepresentationTest {
     /**
      * This test checks that the bytecode representation have a stack with a double value.
      * The test was added to mitigate the issue:
-     * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1211:">Issue #1211</a>.
+     * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1211">Issue #1211</a>.
      */
     @Test
     void parsesBytecodeWithDoubleStack() {
@@ -327,5 +391,299 @@ final class BytecodeRepresentationTest {
             ).toBytecode().toString(),
             Matchers.equalTo(original.toString())
         );
+    }
+
+    /**
+     * Regression test for the
+     * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1875">issue #1875</a>.
+     *
+     * <p>A class with hundreds of thousands of instructions must be fully disassembled.
+     * Previously such a disassembly built the same huge XML several times (DOM, string,
+     * DOM again), which made the peak memory consumption unreasonably high.</p>
+     */
+    @Test
+    void disassemblesLargeSyntheticClass() throws Exception {
+        final int methods = 10;
+        final int instructions = 20_000;
+        final ClassWriter writer = new ClassWriter(0);
+        writer.visit(
+            Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/LargeSynthetic",
+            null, "java/lang/Object", null
+        );
+        for (int method = 0; method < methods; ++method) {
+            final MethodVisitor visitor = writer.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                String.format("large%03d", method),
+                "()V",
+                null,
+                null
+            );
+            visitor.visitCode();
+            for (int index = 0; index < instructions; ++index) {
+                visitor.visitInsn(Opcodes.NOP);
+            }
+            visitor.visitInsn(Opcodes.RETURN);
+            visitor.visitMaxs(0, 1);
+            visitor.visitEnd();
+        }
+        writer.visitEnd();
+        MatcherAssert.assertThat(
+            "All instructions of a large synthetic class must be present in the XMIR",
+            new BytecodeRepresentation(
+                new Bytecode(writer.toByteArray())
+            ).toXmir().nodes(
+                String.format("//o[@base='%s']", new EoFqn("jeo.opcode.nop").fqn())
+            ).size(),
+            Matchers.equalTo(methods * instructions)
+        );
+    }
+
+    /**
+     * This test mitigates the issue
+     * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1925">#1925</a>:
+     * type annotations that live inside the Code attribute (casts, instance checks,
+     * object creations, local variables and catch parameters) were lost by a round trip.
+     *
+     * @throws Exception In case of error
+     */
+    @Test
+    void keepsTypeAnnotationsInsideMethodBodies() throws Exception {
+        MatcherAssert.assertThat(
+            "All seven type annotations of the method body must survive the round trip",
+            BytecodeRepresentationTest.bodyTypeAnnotations(
+                new XmirRepresentation(
+                    new BytecodeRepresentation(
+                        new ResourceOf("TypeAnnotations.class")
+                    ).toXmir(BytecodeRepresentationTest.DEBUG)
+                ).toBytecode()
+            ),
+            Matchers.equalTo(7)
+        );
+    }
+
+    /**
+     * This test mitigates the issue
+     * <a href="https://github.com/objectionary/jeo-maven-plugin/issues/1925">#1925</a>:
+     * keeping the type annotations of the Code attribute must not change
+     * the bytecode of the class during a round trip.
+     *
+     * @throws Exception In case of error
+     */
+    @Test
+    void keepsMethodBodyIntactWithAnnotations() throws Exception {
+        final ResourceOf input = new ResourceOf("TypeAnnotations.class");
+        MatcherAssert.assertThat(
+            "The disassembled/assembled bytecode representation should match the original bytecode",
+            new XmirRepresentation(
+                new BytecodeRepresentation(input).toXmir(BytecodeRepresentationTest.DEBUG)
+            ).toBytecode().toString(),
+            Matchers.equalTo(new Bytecode(new BytesOf(input).asBytes()).toString())
+        );
+    }
+
+    @Test
+    void writesTypeAnnotationsNextToTheirEntries() {
+        MatcherAssert.assertThat(
+            "XMIR must contain type annotations of instructions, try-catch blocks and local variables",
+            new BytecodeRepresentation(
+                new ResourceOf("TypeAnnotations.class")
+            ).toXmir(BytecodeRepresentationTest.DEBUG).toString(),
+            XhtmlMatchers.hasXPaths(
+                "//o[@name='type-annotations']",
+                "//o[o[contains(@base, 'opcode')] and o[@name='type-annotations']]",
+                "//o[o[contains(@base, 'trycatch')] and o[@name='type-annotations']]"
+            )
+        );
+    }
+
+    /**
+     * TypeAnnotations.class is compiled without the local variable table, so
+     * only the detached path (a type annotation written next to the label that
+     * opens its scope) is covered by the tests above. This fixture is compiled
+     * with {@code -g}: its local variable annotations match local variable
+     * table entries and must be nested in the `local-variable` attributes.
+     */
+    @Test
+    void writesTypeAnnotationsInsideLocalVariableEntries() {
+        MatcherAssert.assertThat(
+            "XMIR must nest type annotations of local variables under their local-variable entries",
+            new BytecodeRepresentation(
+                new ResourceOf("TypeAnnotationsLocalVariable.class")
+            ).toXmir(BytecodeRepresentationTest.DEBUG).toString(),
+            XhtmlMatchers.hasXPath(
+                String.format(
+                    "%s/o[starts-with(@name, 'type-annotation')]",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                )
+            )
+        );
+    }
+
+    /**
+     * TypeAnnotations.class is compiled without the local variable table, so
+     * only the detached path is covered by the tests above. This fixture is
+     * compiled with {@code -g}: its local variable annotations match local
+     * variable table entries and must survive the round trip.
+     *
+     * @throws Exception In case of error
+     */
+    @Test
+    void keepsTypeAnnotationsOfLocalVariablesInsideTableEntries() throws Exception {
+        final ResourceOf input = new ResourceOf("TypeAnnotationsLocalVariable.class");
+        MatcherAssert.assertThat(
+            "The disassembled/assembled bytecode representation should match the original bytecode",
+            new XmirRepresentation(
+                new BytecodeRepresentation(input).toXmir(BytecodeRepresentationTest.DEBUG)
+            ).toBytecode().toString(),
+            Matchers.equalTo(new Bytecode(new BytesOf(input).asBytes()).toString())
+        );
+    }
+
+    /**
+     * A local variable with a split live range is described by several local
+     * variable table entries, while ASM models its type annotation with
+     * parallel start/end/index lists: one annotation with several ranges.
+     * The ranges of one annotation must stay together after the round trip,
+     * otherwise the reassembled class file contains extra annotation entries.
+     *
+     * @throws Exception In case of error
+     */
+    @Test
+    void keepsMultiRangeLocalVariableAnnotationIntact() throws Exception {
+        final ResourceOf input = new ResourceOf("TypeAnnotationsMultiRange.class");
+        MatcherAssert.assertThat(
+            "The disassembled/assembled bytecode representation should match the original bytecode",
+            new XmirRepresentation(
+                new BytecodeRepresentation(input).toXmir(BytecodeRepresentationTest.DEBUG)
+            ).toBytecode().toString(),
+            Matchers.equalTo(new Bytecode(new BytesOf(input).asBytes()).toString())
+        );
+    }
+
+    /**
+     * A multi-range local variable annotation must carry all its ranges in
+     * XMIR, not only the first one.
+     */
+    @Test
+    void writesAllRangesOfMultiRangeLocalVariableAnnotation() {
+        MatcherAssert.assertThat(
+            "A multi-range local variable annotation must carry both scopes in XMIR",
+            new BytecodeRepresentation(
+                new ResourceOf("TypeAnnotationsMultiRange.class")
+            ).toXmir(BytecodeRepresentationTest.DEBUG).toString(),
+            XhtmlMatchers.hasXPaths(
+                BytecodeRepresentationTest.VARIABLE_TYPES,
+                String.format(
+                    "%s/o/o[@name='scope-start']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                ),
+                String.format(
+                    "%s/o/o[@name='scope-end']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                ),
+                String.format(
+                    "%s/o/o[@name='scope-slot']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                )
+            )
+        );
+    }
+
+    @Test
+    void disassemblesLargeClassUnderConstrainedHeap() throws Exception {
+        final Path clazz = Files.createTempFile("HeapBoundDisassembly", ".class");
+        try {
+            Files.write(clazz, BytecodeRepresentationTest.syntheticClass());
+            final Process process = new ProcessBuilder(
+                BytecodeRepresentationTest.javaExecutable(),
+                "-Xmx384m",
+                "-Xms32m",
+                "-cp",
+                System.getProperty("java.class.path"),
+                "org.eolang.jeo.representation.SubprocessDisassembler",
+                clazz.toString()
+            ).redirectErrorStream(true).start();
+            final String output;
+            try (InputStream stream = process.getInputStream()) {
+                output = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            MatcherAssert.assertThat(
+                String.format(
+                    "Disassembly did not finish within 120 seconds under 384 MB heap. Output:%n%s",
+                    output
+                ),
+                process.waitFor(120L, TimeUnit.SECONDS) && process.exitValue() == 0,
+                Matchers.equalTo(true)
+            );
+        } finally {
+            Files.deleteIfExists(clazz);
+        }
+    }
+
+    private static int bodyTypeAnnotations(final Bytecode bytecode) {
+        final ClassNode parsed = new ClassNode();
+        new ClassReader(bytecode.bytes()).accept(parsed, 0);
+        int total = 0;
+        for (final MethodNode method : parsed.methods) {
+            for (final AbstractInsnNode instruction : method.instructions) {
+                total += BytecodeRepresentationTest.size(instruction.visibleTypeAnnotations);
+                total += BytecodeRepresentationTest.size(instruction.invisibleTypeAnnotations);
+            }
+            total += BytecodeRepresentationTest.size(method.visibleLocalVariableAnnotations);
+            total += BytecodeRepresentationTest.size(method.invisibleLocalVariableAnnotations);
+            for (final TryCatchBlockNode block : method.tryCatchBlocks) {
+                total += BytecodeRepresentationTest.size(block.visibleTypeAnnotations);
+                total += BytecodeRepresentationTest.size(block.invisibleTypeAnnotations);
+            }
+        }
+        return total;
+    }
+
+    private static int size(final List<?> list) {
+        final int result;
+        if (list == null) {
+            result = 0;
+        } else {
+            result = list.size();
+        }
+        return result;
+    }
+
+    private static byte[] syntheticClass() {
+        final int methods = 10;
+        final int instructions = 20_000;
+        final ClassWriter writer = new ClassWriter(0);
+        writer.visit(
+            Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/HeapBound",
+            null, "java/lang/Object", null
+        );
+        for (int method = 0; method < methods; ++method) {
+            final MethodVisitor visitor = writer.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                String.format("large%03d", method),
+                "()V",
+                null,
+                null
+            );
+            visitor.visitCode();
+            for (int index = 0; index < instructions; ++index) {
+                visitor.visitInsn(Opcodes.NOP);
+            }
+            visitor.visitInsn(Opcodes.RETURN);
+            visitor.visitMaxs(0, 1);
+            visitor.visitEnd();
+        }
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static String javaExecutable() {
+        final String name;
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+            name = "java.exe";
+        } else {
+            name = "java";
+        }
+        return Paths.get(System.getProperty("java.home"), "bin", name).toString();
     }
 }
