@@ -24,6 +24,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InnerClassNode;
 import org.xembly.Directives;
 import org.xembly.Xembler;
 
@@ -229,6 +234,28 @@ final class XmirRepresentationTest {
         );
     }
 
+    @Test
+    void preservesAnEmptyInnerNameInBytecode() {
+        MatcherAssert.assertThat(
+            "an empty inner name must stay empty, since index zero means an anonymous class",
+            XmirRepresentationTest.innerName(
+                XmirRepresentationTest.roundTripped(), "com/example/Outer$Module"
+            ),
+            Matchers.equalTo("")
+        );
+    }
+
+    @Test
+    void keepsAnAnonymousInnerClassInBytecode() {
+        MatcherAssert.assertThat(
+            "an anonymous class must stay anonymous",
+            XmirRepresentationTest.innerName(
+                XmirRepresentationTest.roundTripped(), "com/example/Outer$1"
+            ),
+            Matchers.nullValue()
+        );
+    }
+
     /**
      * This is a performance test, which is disabled by default.
      * It is used to measure the performance of the conversion of the EO object
@@ -297,5 +324,54 @@ final class XmirRepresentationTest {
             () -> new XmirRepresentation(xmir).toBytecode(),
             "We expect that the error message will be easily understandable by developers"
         );
+    }
+
+    private static ClassNode roundTripped() {
+        final ClassWriter writer = new ClassWriter(0);
+        writer.visit(
+            Opcodes.V17,
+            Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT,
+            "com/example/Outer",
+            null,
+            "java/lang/Object",
+            null
+        );
+        writer.visitInnerClass(
+            "com/example/Outer$Module",
+            "com/example/Outer",
+            "",
+            Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC
+        );
+        writer.visitInnerClass(
+            "com/example/Outer$1",
+            "com/example/Outer",
+            null,
+            Opcodes.ACC_FINAL
+        );
+        writer.visitEnd();
+        final ClassNode node = new ClassNode();
+        new ClassReader(
+            new XmirRepresentation(
+                new BytecodeRepresentation(new Bytecode(writer.toByteArray())).toXmir()
+            ).toBytecode().bytes()
+        ).accept(node, 0);
+        return node;
+    }
+
+    private static String innerName(final ClassNode node, final String name) {
+        String result = null;
+        boolean found = false;
+        for (final InnerClassNode inner : node.innerClasses) {
+            if (name.equals(inner.name)) {
+                result = inner.innerName;
+                found = true;
+            }
+        }
+        if (!found) {
+            throw new IllegalStateException(
+                String.format("No inner class '%s'", name)
+            );
+        }
+        return result;
     }
 }

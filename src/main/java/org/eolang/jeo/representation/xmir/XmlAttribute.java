@@ -73,7 +73,6 @@ public final class XmlAttribute {
                     .map(XmlOperand::new)
                     .map(XmlOperand::asObject)
                     .map(String.class::cast)
-                    .filter(s -> !s.isEmpty())
                     .orElse(null),
                 this.node.child(3)
                     .map(XmlOperand::new)
