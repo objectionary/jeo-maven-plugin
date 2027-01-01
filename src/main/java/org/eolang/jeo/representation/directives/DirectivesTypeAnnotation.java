@@ -139,17 +139,23 @@ public final class DirectivesTypeAnnotation implements Iterable<Directive> {
         ).iterator();
     }
 
-    // Directives of the annotated local variable scopes.
+    // Directives of the annotated local variable scopes. Every scope is its own
+    // formation with single-word attributes, because the XMIR verification rejects
+    // compound names on plain values and repeated names inside one formation.
     // A scope without a start label borrows it from the enclosing context,
-    // so only its end and slot are written. Explicit scopes carry all three.
+    // so it carries only its end and slot.
     private Stream<Iterable<Directive>> scope() {
         final List<Iterable<Directive>> all = new ArrayList<>(0);
         for (final AnnotationScope scope : this.scopes) {
+            final List<Iterable<Directive>> values = new ArrayList<>(3);
             if (scope.start() != null) {
-                all.add(new DirectivesValue(this.format, "scope-start", scope.start().uid()));
+                values.add(
+                    new DirectivesValue(this.format, "start", scope.start().uid())
+                );
             }
-            all.add(new DirectivesValue(this.format, "scope-end", scope.end().uid()));
-            all.add(new DirectivesValue(this.format, "scope-slot", scope.slot()));
+            values.add(new DirectivesValue(this.format, "end", scope.end().uid()));
+            values.add(new DirectivesValue(this.format, "slot", scope.slot()));
+            all.add(new DirectivesSeq(String.format("scope-%d", all.size()), values));
         }
         return all.stream();
     }

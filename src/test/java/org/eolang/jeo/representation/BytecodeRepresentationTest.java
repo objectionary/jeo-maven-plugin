@@ -574,15 +574,27 @@ final class BytecodeRepresentationTest {
             XhtmlMatchers.hasXPaths(
                 BytecodeRepresentationTest.VARIABLE_TYPES,
                 String.format(
-                    "%s/o/o[@name='scope-start']",
+                    "%s/o/o[@name='scope-0']/o[@name='start']",
                     BytecodeRepresentationTest.VARIABLE_TYPES
                 ),
                 String.format(
-                    "%s/o/o[@name='scope-end']",
+                    "%s/o/o[@name='scope-0']/o[@name='end']",
                     BytecodeRepresentationTest.VARIABLE_TYPES
                 ),
                 String.format(
-                    "%s/o/o[@name='scope-slot']",
+                    "%s/o/o[@name='scope-0']/o[@name='slot']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                ),
+                String.format(
+                    "%s/o/o[@name='scope-1']/o[@name='start']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                ),
+                String.format(
+                    "%s/o/o[@name='scope-1']/o[@name='end']",
+                    BytecodeRepresentationTest.VARIABLE_TYPES
+                ),
+                String.format(
+                    "%s/o/o[@name='scope-1']/o[@name='slot']",
                     BytecodeRepresentationTest.VARIABLE_TYPES
                 )
             )

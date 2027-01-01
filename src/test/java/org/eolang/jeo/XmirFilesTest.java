@@ -159,6 +159,38 @@ final class XmirFilesTest {
     }
 
     @Test
+    void verifiesXmirFileGeneratedFromTypeAnnotations(@TempDir final Path temp)
+        throws IOException {
+        Files.write(
+            temp.resolve("TypeAnnotations.xmir"),
+            new BytecodeRepresentation(new ResourceOf("TypeAnnotations.class"))
+                .toXmir()
+                .toString()
+                .getBytes(StandardCharsets.UTF_8)
+        );
+        Assertions.assertDoesNotThrow(
+            () -> new XmirFiles(temp).verify(),
+            "XMIR generated from a class with type annotations on local variables must pass verification"
+        );
+    }
+
+    @Test
+    void verifiesXmirFileGeneratedFromMultiRangeTypeAnnotation(@TempDir final Path temp)
+        throws IOException {
+        Files.write(
+            temp.resolve("TypeAnnotationsMultiRange.xmir"),
+            new BytecodeRepresentation(new ResourceOf("TypeAnnotationsMultiRange.class"))
+                .toXmir()
+                .toString()
+                .getBytes(StandardCharsets.UTF_8)
+        );
+        Assertions.assertDoesNotThrow(
+            () -> new XmirFiles(temp).verify(),
+            "XMIR generated from a class with a multi-range type annotation must pass verification"
+        );
+    }
+
+    @Test
     void failsOnInvalidXmirFile(@TempDir final Path temp) throws IOException {
         Files.write(
             temp.resolve("Invalid.xmir"),
